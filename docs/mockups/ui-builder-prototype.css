@@ -1,0 +1,36 @@
+/* Build 240: the Builder, element by element. Each part names what it fixes. */
+
+/* A link with keyboard focus: the band its pointer target covers, 16 units wide along the link, in the focus cyan, where a
+   ring round its box was a thin line, or none. */
+#builderTree path.unifiedConnectorHit:focus-visible{stroke:rgba(87,199,232,.5)!important;outline:none}
+
+/* Small targets on the canvas take at least 24 px at any zoom: an invisible margin round a review badge, a card's actions
+   button and a connection handle, sized against the canvas's zoom, as Build 237 sized the links' review markers. A card's
+   connection handles, which wrap onto two rows, are 24 px tall themselves, so the rows' targets don't overlap. */
+#builderTree :is(.builderNodeIssueMarker,.builderCardMenu163,.connectionHandle)::after{content:"";position:absolute;left:50%;top:50%;
+ width:max(100%,calc(24px / var(--builder-zoom163,1)));height:max(100%,calc(24px / var(--builder-zoom163,1)));transform:translate(-50%,-50%)}
+#builderTree .connectionHandle{position:relative;align-items:center;min-height:calc(24px / var(--builder-zoom163,1))}
+/* A card whose handles show (selected, one of several selected, or with focus inside) sits above its neighbours, as on
+   hover, so a card close below doesn't cover its handles. Specific as the page's hover rule, so dragging, the search's
+   and the statistics' highlights stay above it. */
+.unifiedNodeWrap:where(:has(>.builderNode.selected),.multiSelected,:focus-within){z-index:4}
+/* On the selected card its review badge moves aside for the card's actions button (as Build 163 has it), now far enough
+   for the two 24 px targets not to overlap at the canvas's zoom, up to 16 px further. */
+#topologyBuilder .unifiedBuilderWorld:not(.builderLodLow163) .unifiedNodeWrap:has(>.builderNode.selected)>.builderNodeIssueMarker{right:calc(-22px - max(0px,min(16px,calc(24px / var(--builder-zoom163,1) - 27px))))}
+/* The Inspector's resize handle: a 24 px grip round its 6 px line. */
+.dockResizer197{position:relative}
+.dockResizer197::before{content:"";position:absolute;inset:0 -9px}
+/* The message toast's dismiss button, and the link inspector's two ends. */
+.builderCanvasStatusToast button{min-width:24px;min-height:24px}
+.ihead199 .route199 button{min-height:24px}
+
+/* The rules' search keeps its width beside the status list, which took the row and left it 18 px. */
+.rulesTools{flex-wrap:wrap}
+.rulesTools input[type=search]{flex:1 1 220px;min-width:160px}
+.rulesTools select{flex:0 1 auto;max-width:100%}
+
+/* The palette's icons: their tier colour mixed with white, 4.5:1 or more on their tinted ground (blue was 4.14:1). */
+#topologyBuilder .builderIcon{color:color-mix(in srgb,var(--item) 70%,#fff)}
+
+/* The presentation's stage names are text, not Flow's stage cards: no pointer. */
+#builderPresentationOverlay text.stage{cursor:inherit}
