@@ -2,7 +2,7 @@
 
 **For:** an AI agent maintaining `index.html` in `adamliq/Splunk-pipeline-explorer`
 **Start from:** Build 239.
-**Applied:** as Build 240, in `index.html` on the branch `claude/build-page-layout-bl6jk1`. It is **not merged to `main`**, which stays at Build 238 until a merge is asked for. Nothing else is left to apply: the rest of this handoff records what was done and checked.
+**Applied:** as Build 240, in `index.html` on the branch `claude/build-page-layout-bl6jk1`, and merged to `main` with Build 239. Nothing is left to apply: the rest of this handoff records what was done and checked.
 **One new block, and its styles:**
 - `<script id="ui-builder-v240">` (115 lines), after `ui-states-v239`, containing [`docs/mockups/ui-builder-prototype.js`](mockups/ui-builder-prototype.js). It sets no globals. It wraps `showBuilderObjectMenu`, `hideBuilderObjectMenu` and `clearBuilderSearchFocus`, as earlier blocks wrap the app's functions. It watches the canvas (its cards' classes), the topology tools drawer's tabs, the Builder as its panels draw their lists and tables, the presentation's overlay, the help card's style and the Inspector's width. It listens for Escape on the window, ahead of the page's handlers on the document, for the About text and the help card; and after any Escape in the Builder it looks at where focus has ended, to give back focus that was dropped or sent to the canvas.
 - `<style id="ui-builder-v240-styles">` (36 lines), after `ui-states-v239-styles`, containing [`docs/mockups/ui-builder-prototype.css`](mockups/ui-builder-prototype.css).

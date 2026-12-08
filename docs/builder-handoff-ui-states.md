@@ -2,7 +2,7 @@
 
 **For:** an AI agent maintaining `index.html` in `adamliq/Splunk-pipeline-explorer`
 **Start from:** Build 238.
-**Applied:** as Build 239, in `index.html` on the branch `claude/build-page-layout-bl6jk1`. It is **not merged to `main`**, which stays at Build 238 until a merge is asked for. Nothing else is left to apply: the rest of this handoff records what was done and checked.
+**Applied:** as Build 239, in `index.html` on the branch `claude/build-page-layout-bl6jk1`, and merged to `main` with Build 240. Nothing is left to apply: the rest of this handoff records what was done and checked.
 **One new block, and its styles:**
 - `<script id="ui-states-v239">` (85 lines), after `ui-colour-v238`, containing [`docs/mockups/ui-states-prototype.js`](mockups/ui-states-prototype.js). It sets no globals. It wraps `renderOperations`, `showBuilderIssuePopover`, `hideBuilderIssuePopover`, `closeBuilderChangeImpact` and `closeBuilderPresentation`, as earlier blocks wrap the app's functions, and watches three things: the Builder's two overlays (their `open` class), `aria-invalid` on Operate's fields, and OV's workspace as it draws.
 - `<style id="ui-states-v239-styles">` (85 lines), after `ui-colour-v238-styles`, containing [`docs/mockups/ui-states-prototype.css`](mockups/ui-states-prototype.css).
