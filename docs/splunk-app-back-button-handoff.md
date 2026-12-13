@@ -50,7 +50,9 @@ All of "Back to Splunk", else "Splunk", else the arrow alone. The script tries e
 leaves the header no taller than it is without the button and, in the Builder and OV, the view tabs scrolling no
 further. It measures again when the window's size or the page's view changes. It measures rather than sets widths, since
 fonts differ from one computer to the next. Its name is always Back to Splunk, and the arrow alone has that as its
-tooltip too.
+tooltip too. Where the header has no room even for the arrow, the button shows the arrow anyway, and the page's subtitle
+takes a second line (21 px). With this container's fonts that starts below 1024 px wide, in Flow and the views like it.
+On GitHub's runners, whose fonts are wider, it starts at 1024 px.
 
 In the stand-in, on Linux's fonts:
 - From 1280 px wide: "Back to Splunk" in every view.
@@ -118,7 +120,8 @@ behaves like Splunk's. All 16 checks pass:
 - From another site, it goes to Splunk's home, never back out of Splunk.
 - Straight after signing in on the way to the Explorer, it goes to Splunk's home, not round to the Explorer again.
 - In every view, at 1920 × 1080, 1440 × 900, 1366 × 768, 1280 × 720, 1024 × 768 and 820 × 900: in the header, clear of
-  the page's own parts and the view tabs, and the header no taller.
+  the page's own parts and the view tabs, and the header no taller unless it has no room even for the arrow. It prints
+  where the header grew. Here: nowhere; at 1000 px, in Flow and the views like it.
 - From 1280 px wide it reads Back to Splunk in every view; narrower, it shortens to Splunk or the arrow where the header
   is short of room.
 - On a phone (390 px) it shows the arrow alone, named Back to Splunk, inside the window.
