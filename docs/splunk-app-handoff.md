@@ -2,8 +2,8 @@
 
 **For:** an AI agent maintaining `index.html` in `adamliq/Splunk-pipeline-explorer`
 **Start from:** Build 240, as merged to `main`.
-**Applied:** on the branch `claude/build-page-layout-bl6jk1`. It adds a folder and two tools; `index.html` is
-unchanged. It is **not merged to `main`** until a merge is asked for.
+**Applied:** on the branch `claude/build-page-layout-bl6jk1`, and merged to `main`. It adds a folder and two tools;
+`index.html` is unchanged.
 
 **The request:** "Make as a Splunk app".
 
