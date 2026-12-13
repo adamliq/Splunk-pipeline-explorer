@@ -1,0 +1,82 @@
+# The site (index.html, which GitHub Pages serves from main) and the Splunk app made from it, checked together on
+# every push and pull request that touches either: the app's package is the one index.html makes, it passes
+# AppInspect's Splunk Cloud checks, and the page works offline.
+name: Site and Splunk app
+
+on:
+  push:
+    paths:
+      - index.html
+      - splunk-app/**
+      - tools/build-splunk-app.py
+      - tools/offline-check.js
+      - .github/workflows/site-and-app.yml
+  pull_request:
+    paths:
+      - index.html
+      - splunk-app/**
+      - tools/build-splunk-app.py
+      - tools/offline-check.js
+      - .github/workflows/site-and-app.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  splunk-app:
+    name: Splunk app matches the site and passes AppInspect
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: The package in splunk-app/dist is the one index.html makes
+        run: python3 -I tools/build-splunk-app.py --check
+
+      - name: Install Splunk AppInspect
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libmagic1
+          python3 -m venv "$RUNNER_TEMP/appinspect"
+          "$RUNNER_TEMP/appinspect/bin/pip" install --quiet splunk-appinspect==4.4.1
+
+      - name: AppInspect, Splunk Cloud checks (no failures or errors)
+        run: |
+          pkg=$(ls splunk-app/dist/splunk_pipeline_explorer-*.tgz)
+          "$RUNNER_TEMP/appinspect/bin/splunk-appinspect" inspect "$pkg" --mode precert --included-tags cloud \
+            --data-format json --output-file "$RUNNER_TEMP/appinspect.json"
+          python3 -I - "$RUNNER_TEMP/appinspect.json" <<'EOF'
+          import json, os, sys
+          report = json.load(open(sys.argv[1]))
+          summary = report['summary']
+          lines = ['### AppInspect, Splunk Cloud checks', '',
+                   ', '.join(f'{k.replace("_", " ")} {v}' for k, v in summary.items()), '']
+          bad = []
+          for group in report['reports'][0]['groups']:
+              for check in group['checks']:
+                  if check['result'] in ('failure', 'error', 'warning'):
+                      first = (check.get('messages') or [{}])[0].get('message', '')[:200]
+                      lines.append(f"- **{check['result']}** `{check['name']}`: {first}")
+                      if check['result'] != 'warning':
+                          bad.append(check['name'])
+          print('\n'.join(lines))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              out.write('\n'.join(lines) + '\n')
+          sys.exit(1 if bad else 0)
+          EOF
+
+  site:
+    name: The site works offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --global playwright@1.63.0
+          playwright install --with-deps chromium
+
+      - name: Every view, OV tab and export, with no network
+        run: node tools/offline-check.js index.html - "$RUNNER_TEMP/downloads"

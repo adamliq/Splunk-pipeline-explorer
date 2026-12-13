@@ -98,6 +98,11 @@ def main():
         if stale:
             print('not stamped with', version + ':', ', '.join(stale))
         sys.exit(0 if ok and not stale else 1)
+    # A changed app needs a new version. Browsers keep an app's static files for a year, and Splunk Web keeps its own
+    # copy by the app's build: the same version with new contents would go on serving the old files.
+    if os.path.exists(target) and open(target, 'rb').read() != data:
+        sys.exit(f'{name} already exists with other contents: the app changed but its version did not. For a change to '
+                 'the app alone, raise APP_REVISION in tools/build-splunk-app.py; a change to the page needs a new build.')
     # Stamp the app's own files, so the folder in the repository says the version it packages.
     for rel in STAMPED:
         path = os.path.join(SRC, rel)

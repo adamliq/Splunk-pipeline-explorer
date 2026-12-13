@@ -9,4 +9,8 @@
 - **Build it:** `python3 -I tools/build-splunk-app.py` packages `index.html` into the app. Run it after each page build.
   It stamps the version (`1.<page build>.<app revision>`) in the app's files and writes the package to `dist/`.
   `--check` says whether the package in `dist/` is the one the current page makes.
-- **How it was made and checked:** [`docs/splunk-app-handoff.md`](../docs/splunk-app-handoff.md).
+- **Kept in step with the site:** [`CLAUDE.md`](../CLAUDE.md) has the rules. Every push runs
+  [`.github/workflows/site-and-app.yml`](../.github/workflows/site-and-app.yml). To test the app in Splunk, run
+  `tools/splunk-lab.sh` then `tools/splunk-app-check.js`.
+- **How it was made and checked:** [`docs/splunk-app-handoff.md`](../docs/splunk-app-handoff.md) and
+  [`docs/site-and-app-handoff.md`](../docs/site-and-app-handoff.md).
