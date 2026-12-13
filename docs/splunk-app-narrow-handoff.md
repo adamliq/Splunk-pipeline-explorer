@@ -145,4 +145,8 @@ The first of these is how the phone-sized window was found cut off (fix 13): its
 ### The workflow
 
 `.github/workflows/site-and-app.yml` runs `tools/splunk-app-frame-check.js` on every push, as before, now with its 17
-checks; its result on this push is recorded below once the run is in.
+checks. On this build's push (run 49127291552, on `f5588d2`) both jobs passed: the package is the one the page makes and
+AppInspect's Splunk Cloud checks found no failures or errors; the offline check passed 22 of 22 and the frame check 17
+of 17. GitHub's runners have wider fonts, so there the button chose by the same rule as here but differently: at
+1024 px all of Back to Splunk in Flow and the views like it, the header 21 px taller, as any form makes it; at 640 px
+"Splunk"; at 390 px the arrow; at 320 px over the frame.
