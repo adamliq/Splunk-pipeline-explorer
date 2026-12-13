@@ -29,13 +29,13 @@ because browsers and Splunk Web keep an app's files by its version and build.
   `tools/offline-check.js` and `tools/splunk-app-frame-check.js` on the page.
 - **The page:** each build's own checks, as its handoff lists them, and `node tools/offline-check.js index.html -`
   (22 checks).
-- **The page in the app:** `node tools/splunk-app-frame-check.js` (16 checks) runs the app's script on the page in a
+- **The page in the app:** `node tools/splunk-app-frame-check.js` (17 checks) runs the app's script on the page in a
   stand-in for Splunk Web. The app adds a Back to Splunk button to the page's header (`.shell>header`), and in the
   Builder and OV moves the view tabs (`.shell>.toolbar`) to make room. So a page build that changes the header must
   pass it.
 - **The app in Splunk:** after a change to the app itself, or for a new Splunk version, test it in Splunk.
   `tools/splunk-lab.sh` starts Splunk Enterprise in Docker with the package installed. Then
-  `node tools/splunk-app-check.js` runs 22 checks in Splunk Web. Both read `SPLUNK_PASSWORD` and `SPLUNK_USER_PASSWORD`
+  `node tools/splunk-app-check.js` runs 24 checks in Splunk Web. Both read `SPLUNK_PASSWORD` and `SPLUNK_USER_PASSWORD`
   from the environment: never commit them.
 - AppInspect warns twice about the page, as expected: example private addresses, and Mako's parser failing on its
   JavaScript. `docs/splunk-app-handoff.md` explains both.

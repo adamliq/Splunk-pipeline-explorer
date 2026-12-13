@@ -12,7 +12,7 @@ for. `index.html` is unchanged: this is a change to the app alone.
   Explorer was opened from, as the browser's Back button would, or else to Splunk's home. The app's script adds it to the
   page in the frame, so the page's file is unchanged, and the site and the page opened on its own have no such button.
 - **Version 1.240.2, build 24002:** `APP_REVISION` is 2. The package,
-  [`splunk-app/dist/splunk_pipeline_explorer-1.240.2.tgz`](../splunk-app/dist/splunk_pipeline_explorer-1.240.2.tgz),
+  `splunk-app/dist/splunk_pipeline_explorer-1.240.2.tgz` (since replaced by 1.241.0's),
   replaces 1.240.1's. 13 files, 1,201,124 bytes, SHA-256
   `c14589f33b3c29f2bf58919785072f3a01728d40de40d812d728a358ed725a43`.
 - **A new check, [`tools/splunk-app-frame-check.js`](../tools/splunk-app-frame-check.js):** it runs the app's script on

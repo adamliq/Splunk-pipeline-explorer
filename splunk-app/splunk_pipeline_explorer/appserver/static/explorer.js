@@ -9,7 +9,7 @@
   'use strict';
   // tools/build-splunk-app.py stamps the version here, as in the view and nav: Splunk Web tells browsers to keep an
   // app's static files for a year, so each version of the page has its own address.
-  var PAGE = 'explorer.html?v=1.240.2';
+  var PAGE = 'explorer.html?v=1.241.0';
   var APP = 'splunk_pipeline_explorer';
   var SVG = 'http://www.w3.org/2000/svg';
 
@@ -118,40 +118,95 @@
     '@media(max-width:820px){html.pe-in-splunk .pe-back{padding:6px 10px;min-height:32px}}',
     '@media(min-width:761px){html.pe-in-splunk body:is([data-view="builder"],[data-view="ov"]) .pe-back{padding:6px 10px;min-height:0}',
     ' html.pe-in-splunk body:is([data-view="builder"],[data-view="ov"]) .shell>.toolbar{margin-left:var(--pe-back-room,0px)}}',
-    '@media print{html.pe-in-splunk .pe-back{display:none}}'
+    '@media print{html.pe-in-splunk .pe-back{display:none}}',
+    // While the button is over the frame, what the keyboard scrolls to stays above it.
+    'html.pe-in-splunk.pe-back-over{scroll-padding-bottom:56px}'
   ].join('\n');
 
   // Shows as much of the button as the header has room for: all of Back to Splunk, else "Splunk", else the arrow alone.
   // Room means the header is no taller than it is without the button and, in the Builder and OV, the view tabs scroll no
-  // further. Measured, not set by width, since fonts differ from one computer to the next.
+  // further. Whatever the form, it must leave the header clear: nothing pushed past its edge, squeezed to nothing,
+  // spilling out of its own box or overlapping another part, and the page not scrolling sideways. Where no form has room,
+  // as on a phone, the clear one that costs least shows: the header grows as little as it can, then the tabs scroll as
+  // little further, and of two that cost alike, the longer. Measured, not set by width, since fonts differ from one
+  // computer to the next. Where no form is clear, or the page hides its header, as OV does on a narrow screen, the button
+  // goes over the frame instead.
+  var LABELS = ['', 'pe-back-short', 'pe-back-arrow'];
   function arrange(doc, a, header) {
+    var hidden = !header.getClientRects().length;
+    overFrame(doc, hidden);
+    if (hidden) return;
     var page = doc.documentElement;
     var tabs = doc.querySelector('.shell>.toolbar .seg');
-    var over = function () { return tabs ? Math.max(0, tabs.scrollWidth - tabs.clientWidth) : 0; };
-    a.style.display = 'none';
-    page.style.setProperty('--pe-back-room', '0px');
-    var height = header.getBoundingClientRect().height, scroll = over();
-    a.style.display = '';
-    var labels = ['', 'pe-back-short', 'pe-back-arrow'];
-    for (var i = 0; i < labels.length; i++) {
+    var look = function () {
+      var widths = [], spills = [], boxes = [], overlaps = 0;
+      for (var k = 0; k < header.children.length; k++) {
+        var part = header.children[k];
+        if (part === a) continue;
+        var box = part.getBoundingClientRect();
+        widths.push(box.width);
+        spills.push(part.scrollWidth > part.clientWidth + 1);
+        for (var j = 0; j < boxes.length; j++) {
+          var o = boxes[j];
+          if (box.width && o.width && box.left < o.right - 0.5 && o.left < box.right - 0.5 && box.top < o.bottom - 0.5 && o.top < box.bottom - 0.5) overlaps++;
+        }
+        boxes.push(box);
+      }
+      return {
+        height: header.getBoundingClientRect().height,
+        wide: Math.max(0, header.scrollWidth - header.clientWidth) + Math.max(0, page.scrollWidth - page.clientWidth),
+        tabs: tabs ? Math.max(0, tabs.scrollWidth - tabs.clientWidth) : 0,
+        widths: widths,
+        spills: spills,
+        overlaps: overlaps
+      };
+    };
+    var show = function (i) {
       a.classList.remove('pe-back-short', 'pe-back-arrow');
-      if (labels[i]) a.classList.add(labels[i]);
+      if (LABELS[i]) a.classList.add(LABELS[i]);
       // The room in the Builder and OV: the button's width and the header's 8 px gap there.
       page.style.setProperty('--pe-back-room', Math.ceil(a.getBoundingClientRect().width + 8) + 'px');
-      if (header.getBoundingClientRect().height <= height + 0.5 && over() <= scroll + 1) break;
+    };
+    a.style.display = 'none';
+    page.style.setProperty('--pe-back-room', '0px');
+    var base = look();
+    a.style.display = '';
+    var best = -1, least = null;
+    for (var i = 0; i < LABELS.length; i++) {
+      show(i);
+      var now = look();
+      var clear = now.wide <= base.wide + 1 && now.overlaps <= base.overlaps &&
+        now.widths.every(function (w, k) { return w >= 1 || !(base.widths[k] >= 1); }) &&
+        now.spills.every(function (s, k) { return !s || base.spills[k]; });
+      if (!clear) continue;
+      var taller = Math.max(0, now.height - base.height), further = Math.max(0, now.tabs - base.tabs);
+      if (taller <= 0.5 && further <= 1) { best = i; break; }
+      if (!least || taller < least.taller - 0.5 || (taller <= least.taller + 0.5 && further < least.further - 1)) {
+        best = i;
+        least = { taller: taller, further: further };
+      }
     }
+    // No form leaves the header clear (at 320 px, any of them squeezes the page's title narrower than its longest word):
+    // the button goes over the frame instead, and the header is as the page draws it.
+    if (best < 0) {
+      a.style.display = 'none';
+      page.style.setProperty('--pe-back-room', '0px');
+      overFrame(doc, true);
+      return;
+    }
+    show(best);
     if (a.classList.contains('pe-back-arrow')) a.title = 'Back to Splunk';
     else a.removeAttribute('title');
   }
 
   // Puts the button first in the page's header once the page has loaded, and fits it again when the window's size or the
-  // page's view changes. If the page has no such header, the button goes over the frame instead, at the window's bottom
-  // left, so there is always a way back.
+  // page's view changes. If the page has no such header, or hides it, the button goes over the frame instead, at the
+  // window's bottom left, so there is always a way back.
   function addBack(frame) {
     var doc = null;
     try { doc = frame.contentDocument; } catch (e) { doc = null; }
     var header = doc && doc.querySelector('.shell>header');
-    if (!header) { floatBack(); return; }
+    if (!header) { floatBack(true); return; }
     if (doc.getElementById('pe_back')) return;
     var win = doc.defaultView;
     var style = doc.createElement('style');
@@ -173,11 +228,33 @@
     if (win.MutationObserver) new win.MutationObserver(again).observe(doc.body, { attributes: true, attributeFilter: ['data-view'] });
   }
 
-  function floatBack() {
-    if (document.getElementById('pe_back_float')) return;
-    var a = backLink(document, 'pe_back_float');
-    a.className = 'pe-back pe-back-float';
-    document.body.appendChild(a);
+  // Shows the button over the frame, or hides it there while the page's header has it. It goes first in Splunk's page,
+  // so that, as in the header, it is the first Tab stop.
+  function floatBack(show) {
+    var a = document.getElementById('pe_back_float');
+    if (!a) {
+      if (!show) return;
+      a = backLink(document, 'pe_back_float');
+      a.className = 'pe-back pe-back-float';
+      document.body.insertBefore(a, document.body.firstChild);
+    }
+    a.hidden = !show;
+  }
+
+  // The button over the frame, or not; while it is, the page in the frame keeps what it scrolls to above it.
+  function overFrame(doc, on) {
+    floatBack(on);
+    doc.documentElement.classList.toggle('pe-back-over', on);
+  }
+
+  // Splunk makes each dashboard panel a Tab stop, with no name. This one only holds the frame, so it leaves the Tab order:
+  // the first Tab after Splunk's own skip link goes into the frame, to Back to Splunk. Splunk Web may draw the panel again.
+  function skipPanel(slot) {
+    var panel = slot.closest ? slot.closest('.dashboard-panel') : null;
+    if (!panel) return;
+    var skip = function () { if (panel.getAttribute('tabindex') === '0') panel.setAttribute('tabindex', '-1'); };
+    skip();
+    if (window.MutationObserver) new MutationObserver(skip).observe(panel, { attributes: true, attributeFilter: ['tabindex'] });
   }
 
   // The frame runs from where it starts to the bottom of the window: the whole window, with Splunk's bars hidden.
@@ -199,6 +276,7 @@
     frame.src = pageUrl();
     slot.innerHTML = '';
     slot.appendChild(frame);
+    skipPanel(slot);
     document.documentElement.classList.add('pe-framed');
     fit();
     frame.addEventListener('load', fit);

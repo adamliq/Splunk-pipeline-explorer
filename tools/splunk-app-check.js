@@ -1,7 +1,8 @@
 // The Splunk app, checked in Splunk Web as people use it: Splunk's app list and the app's icon, the Explorer full
 // screen (every view and OV tab, the Builder, an export, browser storage, the window filled at three sizes), the app's
-// menu on its other pages, Back to Splunk, the panel without the app's script, and a user without admin rights. Run it
-// against a Splunk Web with the app installed and restarted, such as tools/splunk-lab.sh makes.
+// menu on its other pages, Back to Splunk (from the keyboard too, and in a phone-sized window), the panel without the
+// app's script, and a user without admin rights. Run it against a Splunk Web with the app installed and restarted, such
+// as tools/splunk-lab.sh makes.
 // tools/splunk-app-frame-check.js checks the app's script and button in more views and sizes, without Splunk.
 //
 //   SPLUNK_PASSWORD=<admin password> SPLUNK_USER_PASSWORD=<test user password> node tools/splunk-app-check.js [shots dir]
@@ -130,6 +131,31 @@ const fits=r=>!!r&&r.top===0&&r.left===0&&Math.abs(r.bottom-r.h)<=1&&Math.abs(r.
  {const {ctx,p}=await session(b,'admin',ADMIN_PW,[1440,900],`/${L}/app/${APP}/explorer`);const f=await explorerFrame(p);await p.waitForTimeout(1500);
   const at=p.url(),after=f&&await takeBack(p,f);await p.waitForTimeout(2000);const end=new URL(p.url()).pathname;
   ok('Straight after signing in on the way to the Explorer, Back to Splunk goes to Splunk\'s home, not round to the Explorer again',/\/explorer$/.test(new URL(at).pathname)&&!!after&&end===`/${L}/app/launcher/home`&&after.splunkBar,{at,after,end});await ctx.close()}
+ // ---- The keyboard, from the top of Splunk's page: past Splunk's own skip link, the next Tab goes into the frame, to Back
+ // to Splunk. Splunk makes each dashboard panel a Tab stop, with no name; the app leaves its own, which holds the frame, out.
+ {const {ctx,p}=await session(b,'admin',ADMIN_PW);const f=await openApp(p);const stops=[];
+  for(let i=0;i<6&&f;i++){await p.keyboard.press('Tab');await p.waitForTimeout(200);
+   const s=await p.evaluate(()=>{const a=document.activeElement;if(!a||a===document.body)return {where:'body'};
+    return {where:a.id==='pe_frame'?'frame':a.tagName.toLowerCase()+(typeof a.className==='string'&&a.className?'.'+a.className.split(' ')[0]:''),name:(a.getAttribute('aria-label')||a.textContent||'').trim().slice(0,40)}});
+   if(s.where==='frame')s.inFrame=await f.evaluate(()=>document.activeElement&&document.activeElement.id);
+   stops.push(s);if(s.where==='frame')break}
+  const last=stops[stops.length-1],before=stops.slice(0,-1);
+  ok('From the top of Splunk\'s page, past Splunk\'s own skip link, the next Tab goes into the frame, to Back to Splunk',
+   !!last&&last.where==='frame'&&last.inFrame==='pe_back'&&before.every(s=>s.where==='a.navSkip'&&!!s.name),stops);
+  await ctx.close()}
+ // ---- A phone-sized window: Back to Splunk in every view, in the header, or over the frame where OV hides its header.
+ {const {ctx,p}=await session(b,'admin',ADMIN_PW,[390,844]);const f=await openApp(p);const miss=[];
+  const views=f?await f.evaluate(()=>[...new Set([...document.querySelectorAll('.seg [data-view]')].map(e=>e.dataset.view))]):[];
+  for(const v of views){await f.evaluate(v=>switchView(v),v);await p.waitForTimeout(600);
+   const inHeader=await f.evaluate(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});const a=document.getElementById('pe_back'),q=a.getBoundingClientRect();
+    return a.checkVisibility()&&q.width>0&&q.left>=0&&q.right<=innerWidth&&document.documentElement.scrollWidth<=innerWidth+1});
+   const over=await p.evaluate(()=>{const a=document.getElementById('pe_back_float');if(!a||!a.checkVisibility())return false;const q=a.getBoundingClientRect();
+    return q.left>=0&&q.bottom<=innerHeight&&document.elementFromPoint(q.left+q.width/2,q.top+q.height/2)?.closest('#pe_back_float')===a});
+   const fit=await p.evaluate(()=>{const q=document.getElementById('pe_frame').getBoundingClientRect();return Math.abs(q.left)<=1&&Math.abs(q.width-innerWidth)<=1&&document.documentElement.scrollWidth<=innerWidth+1});
+   if(inHeader===over||!fit)miss.push({view:v,inHeader,over,fit})}
+  if(f){await f.evaluate(()=>switchView('ov'));await p.waitForTimeout(600)}await p.screenshot({path:path.join(SHOTS,'phone-ov.png')});
+  ok(`In a phone-sized window (390 x 844), the frame is the window's width, and every view (${views.length}) has Back to Splunk: in the header, or over the frame where OV hides its header`,views.length>=9&&miss.length===0,{views,miss});
+  await ctx.close()}
  // ---- A user without admin rights.
  {const {ctx,p}=await session(b,TEST_USER,TEST_PW);const e=watch(p);const f=await openApp(p);
   const r=f&&await f.evaluate(()=>({title:document.title,views:document.querySelectorAll('[data-view]').length}));await p.screenshot({path:path.join(SHOTS,'user.png')});

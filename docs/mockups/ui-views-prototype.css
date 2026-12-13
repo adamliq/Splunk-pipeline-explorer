@@ -1,0 +1,21 @@
+/* Build 241: every view outside the Builder, checked as Build 240 checked the Builder. Each part says what it fixes. */
+
+/* ---- OV's light theme: a status word sits on a tint of its own colour, at 11 px, and some read at under 4.5:1 there.
+   The tints stay; the words are a step darker in the same hue. */
+#ovWorkspace135.theme-light :is(.chip.ok,.chip.full,.idc.ok,.stc.ok,.stc.pass,.cmp.met,.flowcell.ok,.state.Generated){color:#076657}
+#ovWorkspace135.theme-light :is(.idc.not,.chip.stop,.stc.fail,.cmp.not){color:#9c3a3a}
+#ovWorkspace135.theme-light .stc.planned{color:#006587}
+#ovWorkspace135.theme-light .svcv3Page174 :is(.chip.stop,.mx .none .cid){color:#a64020}
+#ovWorkspace135{--st238-good:#266729}
+/* OV's dark theme: SvcV-3's stop red, a step lighter on its dark tint. */
+#ovWorkspace135.theme-dark .svcv3Page174{--svc3Stop:#ee876c}
+
+/* ---- A box that scrolls shows its focus ring. The fade that says there is more to scroll to (Build 231's cue) is a mask,
+   and a mask hides the ring drawn round the box, so the fade goes while the box has keyboard focus. */
+:is(.cueRight231,.cueLeft231):focus-visible{-webkit-mask-image:none!important;mask-image:none!important}
+
+/* ---- SvcV-3: the empty cell above the Role or Outbound column is a plain cell now, drawn as the header row's others,
+   in OV's dark theme too. */
+.svcv3Page174 .mx thead tr.fam td{background:var(--ovZone);border-bottom:0;border-left:1px solid var(--ovRule)}
+#ovWorkspace135 .ovSheet135 .svcv3Page174 .mx thead tr.fam td{background:#e5eef2}
+#ovWorkspace135.theme-dark .ovSheet135 .svcv3Page174 .mx thead tr.fam td{background:#183546}

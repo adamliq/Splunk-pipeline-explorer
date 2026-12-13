@@ -13,14 +13,15 @@ const PANEL=(fs.readFileSync(path.join(SRC,'default','data','ui','views','explor
 const INDEX=fs.readFileSync(path.join(ROOT,'index.html'));
 const VIEW=`/${L}/app/${APP}/explorer`,HOME=`/${L}/app/launcher/home`,SEARCH=`/${L}/app/search/search`,LOGIN=`/${L}/account/login`;
 const STATIC=`/${L}/static/app/${APP}/`;
-const SIZES=[[1920,1080],[1440,900],[1366,768],[1280,720],[1024,768],[820,900]];
+const SIZES=[[1920,1080],[1440,900],[1366,768],[1280,720],[1024,768],[820,900],[640,800],[390,844],[320,700]];
 // Splunk Web's pages send no referrer (<meta name="referrer" content="never">), and nor do the stand-in's.
 const NEVER='<meta name="referrer" content="never">';
 const stub=(title,body)=>`<!doctype html><html lang="en"><head><meta charset="utf-8">${NEVER}<title>${title}</title></head><body>${body}</body></html>`;
 // What the view gives Splunk: its stylesheet, its panel's HTML and its script, in a page as bare as Splunk's full screen.
+// As in Splunk Web, each dashboard panel is a Tab stop (tabindex 0), and the page is at least 960 px wide.
 const DASHBOARD=`<!doctype html><html lang="en"><head><meta charset="utf-8">${NEVER}<title>Explorer | stand-in for Splunk Web</title>
-<link rel="stylesheet" href="${STATIC}explorer.css"></head><body style="margin:0;background:#171d21;color:#c3cbd4;font-family:sans-serif">
-<div class="dashboard-body"><div id="pe_panel"><div class="dashboard-panel"><div class="panel-body html">${PANEL}</div></div></div></div>
+<style>body{min-width:960px}</style><link rel="stylesheet" href="${STATIC}explorer.css"></head><body style="margin:0;background:#171d21;color:#c3cbd4;font-family:sans-serif">
+<div class="dashboard-body"><div id="pe_panel"><div class="dashboard-panel" tabindex="0"><div class="panel-body html">${PANEL}</div></div></div></div>
 <script src="${STATIC}explorer.js"></script></body></html>`;
 const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://stand-in').pathname;
  const send=(code,type,body)=>{res.writeHead(code,{'content-type':type,'cache-control':'no-store'});res.end(body)};
@@ -72,6 +73,16 @@ let elsewhereLink='';const elsewhere=http.createServer((req,res)=>{res.writeHead
   ok('From the keyboard, Enter on it does the same',new URL(p.url()).pathname===HOME&&!p.frames().some(x=>/explorer\.html/.test(x.url())),p.url());
   await done(ctx,p)}
 
+ // ---- The keyboard from the top of the window: the panel around the frame, a Tab stop in Splunk, is left out, so the first
+ // Tab goes into the frame, to Back to Splunk.
+ {const {ctx,p}=await open();await p.goto(BASE+VIEW);const f=await frameOf(p);await p.keyboard.press('Tab');await p.waitForTimeout(200);
+  const at=await p.evaluate(()=>{const e=document.activeElement;return e&&(e.id||e.className||e.tagName)});
+  const inFrame=at==='pe_frame'&&f?await f.evaluate(()=>document.activeElement&&document.activeElement.id):null;
+  const panel=await p.evaluate(()=>document.querySelector('.dashboard-panel').getAttribute('tabindex'));
+  ok('From the top of the window, the first Tab goes into the frame, to Back to Splunk: the panel around the frame, a Tab stop in Splunk, is left out',
+   at==='pe_frame'&&inFrame==='pe_back'&&panel==='-1',{at,inFrame,panel});
+  await done(ctx,p)}
+
  // ---- Without the app's script, the view's own panel: a link to the page, and one back to Splunk.
  {const {ctx,p}=await open([1440,900],true);await p.route('**/explorer.js',r=>r.abort());await p.goto(BASE+VIEW);await p.waitForTimeout(1500);
   const r=await p.evaluate(()=>({frame:!!document.getElementById('pe_frame'),links:[...document.querySelectorAll('.pe-fallback a')].map(a=>[a.textContent,a.href,a.target])}));
@@ -95,7 +106,12 @@ let elsewhereLink='';const elsewhere=http.createServer((req,res)=>{res.writeHead
    ok('Back there, the browser\'s Forward button brings the Explorer back, and it stays',!!g&&later.url===BASE+VIEW&&later.index===at,later)}
   await done(ctx,p)}
 
- // ---- Every view, at each size: in the header, clear of the page's own parts and of the view tabs, the header no taller.
+ // ---- Every view, at each size: in the header, clear of the page's own parts and of the view tabs, nothing in the header
+ // pushed past its edge, squeezed to nothing, spilling out of its own box or overlapping another part, and the page not
+ // scrolling sideways. Of its three forms (Back to Splunk, Splunk, the arrow) it shows the longest that leaves the header
+ // no taller and, in the Builder and OV, the view tabs scrolling no further. Where none does, as on a phone, the clear one
+ // that grows the header least, then moves the tabs least, and of forms that cost alike, the longest. Where no form is
+ // clear, or the page hides its header (OV, on a narrow screen), the button is over the frame instead.
  const bad=[],labels={},grown=[];
  for(const [w,h] of SIZES){const {ctx,p}=await open([w,h]);await p.goto(BASE+VIEW);const f=await frameOf(p);
   if(!f){bad.push({size:`${w}x${h}`,frame:false});await done(ctx,p);continue}
@@ -104,33 +120,75 @@ let elsewhereLink='';const elsewhere=http.createServer((req,res)=>{res.writeHead
    const r=await f.evaluate(()=>{const R=e=>{const q=e.getBoundingClientRect();return {l:q.left,t:q.top,r:q.right,b:q.bottom}};
     const shown=e=>!!e&&e.checkVisibility()&&e.getBoundingClientRect().width>0;
     const hit=(x,y)=>x.l<y.r-.5&&y.l<x.r-.5&&x.t<y.b-.5&&y.t<x.b-.5;
-    const a=document.getElementById('pe_back'),hd=document.querySelector('.shell>header');if(!shown(a))return {shown:false};
+    const a=document.getElementById('pe_back'),hd=document.querySelector('.shell>header'),page=document.documentElement;
+    // The header scrolls with the page, and some views scroll their work into view when opened: measure from the top (at
+    // once: the page scrolls smoothly).
+    window.scrollTo({top:0,left:0,behavior:'instant'});
+    if(!hd.getClientRects().length)return {hidden:true,label:null,inHeader:shown(a)};
+    // Where no form is clear the script hides it in the header: measure its forms all the same.
+    const inHeader=shown(a),display=a.style.display;a.style.display='';
     const ra=R(a),clash=[...hd.children].filter(e=>e!==a&&shown(e)&&hit(ra,R(e))).map(e=>String(e.className));
     // In the Builder and OV the view tabs lie over the header's row: they must clear the button and the page's title.
     const tb=document.querySelector('.shell>.toolbar'),seg=tb&&tb.querySelector('.seg'),title=hd.querySelector('.headcopy');
     const tabs=tb&&getComputedStyle(tb).position==='absolute'&&shown(seg)?[hit(ra,R(seg))&&'button',shown(title)&&hit(R(title),R(seg))&&'title'].filter(Boolean):[];
-    const tall=hd.getBoundingClientRect().height;a.style.display='none';const without=hd.getBoundingClientRect().height;a.style.display='';
-    return {shown:true,label:a.innerText.trim(),inside:ra.l>=0&&ra.t>=0&&ra.r<=innerWidth&&ra.b<=innerHeight,clash,tabs,taller:Math.round(tall-without),
-     sideways:document.documentElement.scrollWidth>innerWidth+1}});
+    // The header as it is, without the button, and with each form of it.
+    const look=()=>({height:hd.getBoundingClientRect().height,wide:Math.max(0,hd.scrollWidth-hd.clientWidth)+Math.max(0,page.scrollWidth-page.clientWidth),
+     tabs:seg?Math.max(0,seg.scrollWidth-seg.clientWidth):0,widths:[...hd.children].filter(e=>e!==a).map(e=>e.getBoundingClientRect().width),
+     spills:[...hd.children].filter(e=>e!==a).map(e=>e.scrollWidth>e.clientWidth+1),
+     overlaps:(q=>q.reduce((n,x,i)=>n+q.slice(0,i).filter(y=>x.width&&y.width&&hit(R2(x),R2(y))).length,0))([...hd.children].filter(e=>e!==a).map(e=>e.getBoundingClientRect()))});
+    const R2=q=>({l:q.left,t:q.top,r:q.right,b:q.bottom});
+    const clearOf=(x,base)=>x.wide<=base.wide+1&&x.overlaps<=base.overlaps&&x.widths.every((w,k)=>w>=1||!(base.widths[k]>=1))&&x.spills.every((s,k)=>!s||base.spills[k]);
+    const now=look(),cls=a.className,room=page.style.getPropertyValue('--pe-back-room');
+    a.style.display='none';page.style.setProperty('--pe-back-room','0px');const base=look();a.style.display='';
+    const forms=[['','Back to Splunk'],['pe-back-short','Splunk'],['pe-back-arrow','']].map(([c,label])=>{a.classList.remove('pe-back-short','pe-back-arrow');if(c)a.classList.add(c);
+     page.style.setProperty('--pe-back-room',Math.ceil(a.getBoundingClientRect().width+8)+'px');const x=look();
+     return {label,taller:Math.max(0,x.height-base.height),further:Math.max(0,x.tabs-base.tabs),clear:clearOf(x,base)}});
+    a.className=cls;page.style.setProperty('--pe-back-room',room);a.style.display=display;
+    return {shown:inHeader,label:inHeader?a.innerText.trim():null,inside:ra.l>=0&&ra.t>=0&&ra.r<=innerWidth&&ra.b<=innerHeight,clash,tabs,clear:clearOf(now,base),
+     taller:Math.round(now.height-base.height),forms,sideways:page.scrollWidth>innerWidth+1}});
+   let floatShown=false;try{floatShown=await p.evaluate(()=>{const a=document.getElementById('pe_back_float');return !!a&&a.checkVisibility()})}catch{}
+   // The frame is the window's width, whatever the width, and nothing round it scrolls sideways.
+   const fit=await p.evaluate(()=>{const q=document.getElementById('pe_frame').getBoundingClientRect();return Math.abs(q.left)<=1&&Math.abs(q.width-innerWidth)<=1&&document.documentElement.scrollWidth<=innerWidth+1});
+   if(!fit)bad.push({size:`${w}x${h}`,view:v,frameFitsWindow:false});
    (labels[w]=labels[w]||{})[v]=r.label??null;
-   // The header may grow only where it has no room even for the arrow, which the button then shows alone. Where that is
-   // depends on the computer's fonts: on GitHub's runners, at 1024 px in Flow and the views like it.
-   if(r.taller)grown.push(`${w} ${v}`);
-   if(!r.shown||!r.inside||r.clash.length||r.tabs.length||(r.taller&&r.label!=='')||r.sideways)bad.push({size:`${w}x${h}`,view:v,...r})}
+   if(r.hidden){if(!floatShown||r.inHeader)bad.push({size:`${w}x${h}`,view:v,headerHidden:true,floatShown});continue}
+   // Where no form leaves the header clear: over the frame, and not in the header.
+   // The form it should show: the longest that leaves the header no taller and the view tabs scrolling no further (to half a
+   // pixel and a pixel); where none does, of the clear forms, the one that grows the header least, then the one that moves
+   // the tabs least, the longer of two that cost alike.
+   let want=null,least=null;for(const x of r.forms||[]){if(!x.clear)continue;if(x.taller<=0.5&&x.further<=1){want=x.label;least=null;break}
+    if(!least||x.taller<least.taller-0.5||(x.taller<=least.taller+0.5&&x.further<least.further-1)){want=x.label;least=x}}
+   if(want===null){if(r.shown||!floatShown||r.sideways)bad.push({size:`${w}x${h}`,view:v,want:'over the frame',floatShown,...r});continue}
+   if(r.taller)grown.push(`${w} ${v} +${r.taller}`);
+   if(!r.shown||!r.inside||r.clash.length||r.tabs.length||!r.clear||r.sideways||r.label!==want||floatShown)bad.push({size:`${w}x${h}`,view:v,want,floatShown,...r})}
   await done(ctx,p)}
- ok(`In every view, at ${SIZES.map(([w,h])=>w+' x '+h).join(', ')}: in the header, clear of the page's own parts and the view tabs, and the header no taller unless it has no room even for the arrow`,bad.length===0,bad.slice(0,6));
- console.log('  Where the header had no room even for the arrow, and grew:',grown.length?grown.join(', '):'nowhere');
+ ok(`In every view, at ${SIZES.map(([w,h])=>w+' x '+h).join(', ')}: the frame the window's width; in the header, clear of its parts and the view tabs, nothing pushed out, squeezed, spilling or overlapping, no sideways scroll; the longest form with room, else the clear one that grows the header and moves the tabs least; over the frame where none is clear or OV hides its header`,bad.length===0,bad.slice(0,4));
+ console.log('  Where no form had room, and the header grew:',grown.length?grown.join(', '):'nowhere');
  // Its label, by size: the whole of it from 1280 px in every view; narrower, as much as the header has room for.
- const seen=Object.fromEntries(SIZES.map(([w])=>[w,[...new Set(Object.values(labels[w]||{}))].map(t=>t===''?'(arrow)':t).join(' / ')]));
+ const seen=Object.fromEntries(SIZES.map(([w])=>[w,[...new Set(Object.values(labels[w]||{}))].map(t=>t===''?'(arrow)':t===null?'(over the frame)':t).join(' / ')]));
  ok('From 1280 px wide it reads Back to Splunk in every view; narrower, it shortens to Splunk or the arrow where the header is short of room',
   SIZES.filter(([w])=>w>=1280).every(([w])=>Object.values(labels[w]||{}).every(t=>t==='Back to Splunk'))&&SIZES.every(([w])=>Object.keys(labels[w]||{}).length>=9),seen);
  console.log('  Labels by width:',JSON.stringify(seen));
 
- // ---- On a phone: the arrow alone, still named Back to Splunk.
+ // ---- Where the page hides its header, as OV does on a phone: the button over the frame, at the window's bottom left,
+ // named Back to Splunk; with the header back, in another view or a wider window, in the header again.
  {const {ctx,p}=await open([390,844]);await p.goto(BASE+VIEW);const f=await frameOf(p);
-  const r=f&&await f.evaluate(()=>{const a=document.getElementById('pe_back');const q=a.getBoundingClientRect();
-   return {label:a.innerText.trim(),name:a.getAttribute('aria-label'),inside:q.left>=0&&q.right<=innerWidth&&q.width>0,sideways:document.documentElement.scrollWidth>innerWidth+1}});
-  ok('On a phone (390 px) it shows the arrow alone, named Back to Splunk, inside the window',!!r&&r.label===''&&r.name==='Back to Splunk'&&r.inside&&!r.sideways,r);await done(ctx,p)}
+  const over=()=>p.evaluate(()=>{const a=document.getElementById('pe_back_float');if(!a||!a.checkVisibility())return null;const q=a.getBoundingClientRect();
+   return {left:Math.round(q.left),bottom:Math.round(innerHeight-q.bottom),height:Math.round(q.height),name:a.getAttribute('aria-label'),href:a.href,onTop:document.elementFromPoint(q.left+q.width/2,q.top+q.height/2)?.closest('#pe_back_float')===a}});
+  const inHeader=()=>f.evaluate(()=>document.getElementById('pe_back').checkVisibility());
+  await f.evaluate(()=>switchView('ov'));await p.waitForTimeout(600);const onPhone=await over(),phoneHeader=await inHeader();
+  // As first in the header, so first over the frame: the first Tab from the top of the window.
+  await p.evaluate(()=>document.activeElement&&document.activeElement.blur());await p.keyboard.press('Tab');await p.waitForTimeout(200);
+  const firstTab=await p.evaluate(()=>document.activeElement&&document.activeElement.id);
+  // And what the keyboard scrolls to in the page stays above it.
+  const pad=()=>f.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom)||0);const phonePad=await pad();
+  await f.evaluate(()=>switchView('flow'));await p.waitForTimeout(600);const inFlow=await over(),flowHeader=await inHeader();
+  await f.evaluate(()=>switchView('ov'));await p.setViewportSize({width:1440,height:900});await p.waitForTimeout(900);const wide=await over(),wideHeader=await inHeader(),widePad=await pad();
+  ok('Where the page hides its header, as OV does on a phone, it goes over the frame at the window\'s bottom left, the first Tab stop, with what the keyboard scrolls to kept above it; with the header back, in another view or a wider window, it is in the header again',
+   !!onPhone&&onPhone.onTop&&onPhone.left<=16&&onPhone.bottom<=16&&onPhone.height>=24&&onPhone.name==='Back to Splunk'&&onPhone.href===BASE+HOME&&!phoneHeader&&firstTab==='pe_back_float'&&
+   phonePad>=onPhone.height+onPhone.bottom&&!inFlow&&flowHeader&&!wide&&wideHeader&&widePad===0,
+   {onPhone,phoneHeader,firstTab,phonePad,inFlow,flowHeader,wide,wideHeader,widePad});
+  await done(ctx,p)}
 
  // ---- The page on its own, as on the site or Open in a new tab: no button.
  {const {ctx,p}=await open();await p.goto(`${BASE}${STATIC}explorer.html?v=${VERSION}`);await p.waitForFunction(()=>typeof switchView==='function');await p.waitForTimeout(500);

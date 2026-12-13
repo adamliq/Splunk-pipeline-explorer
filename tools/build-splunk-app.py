@@ -16,7 +16,7 @@ folders 755, owned by root, dated by the page's build date, in name order: the s
 import datetime, gzip, hashlib, io, os, re, sys, tarfile
 
 APP = 'splunk_pipeline_explorer'
-APP_REVISION = 2
+APP_REVISION = 0
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'splunk-app', APP)
 DIST = os.path.join(ROOT, 'splunk-app', 'dist')
