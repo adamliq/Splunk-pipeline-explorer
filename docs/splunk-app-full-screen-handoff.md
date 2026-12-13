@@ -119,7 +119,18 @@ The same as 1.240.0's, with the same two warnings about `explorer.html`, explain
 
 `python3 -I tools/build-splunk-app.py --check` finds the package in `splunk-app/dist` the same as the page and app
 make, and every stamped file, `splunk-app/README.md` included, at 1.240.1. The package AppInspect read and the lab
-installed is that file.
+installed is that file: Splunk's record of the install, `install_source_checksum`, is its SHA-1,
+`b632ddcf06856439787dc68768f7eb167de51358`.
+
+### On GitHub
+
+The push of this change (`7fe8766`) ran the workflow,
+[run 49092203354](https://github.com/adamliq/Splunk-pipeline-explorer/actions/runs/49092203354). Both jobs passed:
+
+| Job | Result | Time |
+|---|---|---|
+| Splunk app matches the site and passes AppInspect | success | 33 s |
+| The site works offline | success | 2 min 2 s |
 
 ## Not covered
 
