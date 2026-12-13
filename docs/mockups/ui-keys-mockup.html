@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Every control from the keyboard</title>
+<style>
+/* Builder look: dark, the canvas palette. */
+:root{--page:#070f17;--panel:#0c1823;--panel-2:#102131;--ink:#e4eef4;--ink-2:#b4c6d2;--muted:#8aa0b0;--rule:#24465a;--accent:#57c7e8;--accent-ink:#04121a;--today:#ff8d8d;--target:#8fe0b8;
+ --font:system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,"SFMono-Regular",Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 14px/1.5 var(--font)}
+.wrap{max-width:1500px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:3px 10px;font:600 11px/1.4 var(--mono);letter-spacing:.06em;color:var(--accent)}
+h1{margin:10px 0 6px;font:700 24px/1.2 var(--font);text-wrap:balance}
+.lede{margin:0;max-width:92ch;color:var(--ink-2)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 14px;align-items:center}
+.tabs .sep{width:1px;align-self:stretch;background:var(--rule);margin:0 6px}
+.tabs button{font:600 12.5px/1 var(--font);padding:9px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);color:var(--ink-2);cursor:pointer}
+.tabs button[data-group="today"]{border-style:dashed}
+.tabs button[aria-selected="true"]{border-color:var(--accent);color:var(--ink);background:var(--panel-2);box-shadow:inset 0 -3px 0 var(--accent)}
+.tabs button[data-group="today"][aria-selected="true"]{border-color:var(--today);box-shadow:inset 0 -3px 0 var(--today)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+figure{margin:0;min-width:0}
+.shot{position:relative;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:#04090e}
+.shot img{display:block;width:100%;height:auto}
+.marker{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--accent-ink);background:var(--accent);color:var(--accent-ink);font:800 13px/24px var(--font);text-align:center;box-shadow:0 0 0 3px rgba(87,199,232,.35),0 2px 8px rgba(0,0,0,.6);cursor:pointer;padding:0}
+.today .marker{background:var(--today);box-shadow:0 0 0 3px rgba(255,141,141,.35),0 2px 8px rgba(0,0,0,.6)}
+.marker:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hl{position:absolute;border:2px dashed var(--accent);border-radius:8px;background:rgba(87,199,232,.08);pointer-events:none;display:none}
+.today .hl{border-color:var(--today);background:rgba(255,141,141,.08)}
+figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;margin-top:8px;color:var(--muted);font-size:12.5px}
+figcaption b{color:var(--ink)}
+.notes{border:1px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px}
+.notes h2{margin:0 0 4px;font:700 15px/1.3 var(--font)}
+.notes .kind{font:600 11px var(--mono);letter-spacing:.06em;color:var(--target)}
+.today .notes .kind{color:var(--today)}
+.notes ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.notes li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:8px;border-radius:8px;border:1px solid transparent;cursor:default}
+.notes li.on{border-color:var(--rule);background:var(--panel-2)}
+.notes li .n{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:800 12px/24px var(--font);text-align:center}
+.today .notes li .n{background:var(--today)}
+.notes li b{display:block;font-weight:650;margin-bottom:2px}
+.notes li span{color:var(--ink-2);font-size:13px}
+.panel{margin-top:18px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px 16px}
+.panel h2{margin:0 0 8px;font:700 15px/1.3 var(--font)}
+.rules dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:0}
+.rules dt{color:var(--accent);font:600 12.5px/1.5 var(--mono)}
+.rules dd{margin:0;color:var(--ink-2)}
+.map{overflow-x:auto}
+.map table{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}
+.map th,.map td{text-align:left;vertical-align:top;padding:7px 10px;border-top:1px solid var(--rule)}
+.map th{color:var(--muted);font:600 11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;border-top:0}
+.map td:first-child{color:var(--ink);white-space:nowrap}
+.map td{color:var(--ink-2)}
+.map b{color:var(--ink);font-weight:600}
+.foot{margin-top:14px;color:var(--muted);font-size:12px}
+.foot code{font-family:var(--mono);color:var(--ink-2)}
+@media (max-width:1100px){.stage{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){h1{font-size:20px}.marker{width:22px;height:22px;font:800 11px/18px var(--font)}.rules dl{grid-template-columns:minmax(0,1fr)}.rules dt{margin-top:6px}}
+.map td code,.rules dd code{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.swatch{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.notes{min-width:0;overflow-wrap:anywhere}
+.panel p{margin:0 0 10px;color:var(--ink-2);font-size:13px}
+.panel a{color:inherit}
+.panel td:first-child{white-space:nowrap}
+.marker{width:auto;min-width:22px;padding:0 5px;border-radius:11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <span class="pill">MOCKUP · BUILD 242 TARGET · BUILD 241 + PROTOTYPE · APP 1.242.0</span>
+ <h1>Every control from the keyboard</h1>
+ <p class="lede">Every control outside the Builder, pressed from the keyboard one by one, 717 in 61 states; every Operate and OV page on a phone and at 320 px; and every view in the settings people turn on: Windows high contrast, less motion, wider text spacing and browser storage off. On Build 241 the checks found focus falling to the page 200 times, ten groups whose chosen one only its colour shows, 42 boxes that scroll on a phone with no name, a title cut short, a focus ring clipped away, and a page error with storage off. Build 242 fixes them; the same checks, run again on it, find nothing.</p>
+ <div class="tabs" role="tablist" aria-label="Scenes" id="tabs"></div>
+ <div class="stage" id="stage">
+  <figure>
+   <div class="shot" id="shot"><img id="img" alt=""><div class="hl" id="hl"></div></div>
+   <figcaption><span id="cap"></span><span id="size"></span></figcaption>
+  </figure>
+  <aside class="notes" aria-live="polite"><span class="kind" id="kind"></span><h2 id="title"></h2><ol id="list"></ol></aside>
+ </div>
+ <section class="panel map">
+  <h2>Build 241 against the prototype</h2>
+  <table>
+   <thead><tr><th>#</th><th>Where</th><th>Build 241</th><th>With the prototype</th></tr></thead>
+   <tbody>
+    <tr><td>1</td><td>Controls that redraw when pressed: OV’s header, the Failure Lab, Diagnose, Operate’s presets, lists and walkthroughs</td><td>Focus fell to the page 200 times, in 45 states</td><td>On the replacement, else the control beside or before it, else the new page’s heading</td></tr>
+    <tr><td>2</td><td>Operate › Login walkthrough: Add this sign-in path</td><td>Focus fell to the page</td><td>On the path list, which shows the new path</td></tr>
+    <tr><td>3</td><td>Operate › Responsibility: Edit component responsibility assignments</td><td>Its focus ring clipped away, in any colours</td><td>Drawn just inside</td></tr>
+    <tr><td>4</td><td>Ten groups: the Failure Lab’s modes, five sets of presets, two walkthroughs’ steps, Generate’s outputs, OV CV-2’s chosen row</td><td>The chosen one shown by colour alone</td><td>Pressed, or the current step or row, said</td></tr>
+    <tr><td>5</td><td>Boxes that scroll on a phone, on Operate’s and OV’s pages</td><td>42 with no name, in 28 states, reached from the keyboard only where the browser lends a focus stop (Chromium does)</td><td>Focus stops in any browser, named for their section, no two alike</td></tr>
+    <tr><td>6</td><td>Config’s title at 320 px</td><td>Cut short, with no way to read the rest</td><td>Wraps</td></tr>
+    <tr><td>7</td><td>Browser storage turned off</td><td>A page error as the page loads; the Builder’s alignment tools didn’t load</td><td>No error; snap off and grid 20, not remembered</td></tr>
+   </tbody>
+  </table>
+ </section>
+ <section class="panel rules">
+  <h2>Where the design comes from</h2>
+  <dl>
+   <dt>Focus</dt><dd>Focus moves in an order that keeps meaning (Focus Order): a control that redraws keeps it, and one that goes hands it to the next sensible place, never back to the top of the page. Where focus is, it shows (Focus Visible), in Windows high contrast too.</dd>
+   <dt>States</dt><dd>A control says its state (Name, Role, Value), and colour is not the only thing that shows which one is chosen (Use of Color).</dd>
+   <dt>A phone</dt><dd>At 320 px nothing is cut off (Reflow), and everything that scrolls can be scrolled from the keyboard (Keyboard), as a named stop.</dd>
+   <dt>Settings</dt><dd>With less motion nothing moves on its own (Animation from Interactions); with wider text spacing nothing is lost that a card doesn’t open in full (Text Spacing); with storage off the page still works.</dd>
+  </dl>
+ </section>
+ <section class="panel rules">
+  <h2>Sources</h2>
+  <dl>
+   <dt>WCAG 2.2</dt><dd><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html">Focus Order</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html">Focus Visible</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html">Name, Role, Value</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html">Use of Color</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html">Keyboard</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html">Reflow</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html">Text Spacing</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html">Animation from Interactions</a>.</dd>
+   <dt>ARIA</dt><dd><a href="https://www.w3.org/TR/wai-aria-1.2/#aria-pressed">aria-pressed</a> and <a href="https://www.w3.org/TR/wai-aria-1.2/#aria-current">aria-current</a>; <a href="https://www.w3.org/WAI/ARIA/apg/patterns/button/">the button pattern</a>; <a href="https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/">developing a keyboard interface</a>.</dd>
+   <dt>Settings</dt><dd><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors">forced-colors</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion">prefers-reduced-motion</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage#exceptions">localStorage’s SecurityError</a>.</dd>
+   <dt>Tools</dt><dd><a href="https://github.com/dequelabs/axe-core">axe-core</a> 4.10, its WCAG 2.2 A and AA and best-practice rules; <a href="https://playwright.dev/docs/api/class-browser#browser-new-context">Playwright’s forcedColors and reducedMotion</a>, in Chromium.</dd>
+  </dl>
+ </section>
+ <p class="foot">Handoff: <code>docs/builder-handoff-ui-keys.md</code> · Prototype: a new script block, its styles and in-place edits to Build 241, in <code>docs/mockups/ui-keys.diff</code>.</p>
+</div>
+<script>
+const SCENES=[{"id": "ov-theme", "img": "compare/ui-keys-ov-theme.png", "group": "target", "tab": "OV theme", "title": "OV’s theme switch from the keyboard", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, OV › OV-1; Enter on Light theme", "measure": {}, "items": [{"n": 1, "head": "Focus stays", "text": "Enter switches the theme and redraws OV’s header. Focus is on the switch’s replacement, which now offers the dark theme.", "x": 65.65, "y": 9.17, "box": [63.56, 7.44, 6.32, 3.44]}]}, {"id": "walk-prev", "img": "compare/ui-keys-walk-prev.png", "group": "target", "tab": "Walkthrough", "title": "Previous back to the first step", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Operate › Event walkthrough; Next, then Previous", "measure": {}, "items": [{"n": 1, "head": "Handed on", "text": "Previous can’t be used on the first step, so focus goes to the control beside it, Play.", "x": 28.89, "y": 79.38, "box": [27.3, 77.58, 3.19, 3.61]}, {"n": 4, "head": "The current step", "text": "The first dot says it is the current step, to a screen reader too.", "x": 19.62, "y": 25.47, "box": [18.61, 23.85, 2.01, 3.22]}]}, {"id": "preset", "img": "compare/ui-keys-preset.png", "group": "target", "tab": "Preset", "title": "A preset from the keyboard", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Operate › Data quality; Enter on Schema drift", "measure": {}, "items": [{"n": 1, "head": "Focus stays", "text": "The presets redraw with the page; focus is on Schema drift’s replacement.", "x": 28.06, "y": 33.36, "box": [25.98, 31.55, 6.12, 3.61]}, {"n": 4, "head": "Says it is chosen", "text": "It is pressed, and a screen reader is told so.", "x": 30.66, "y": 33.36, "box": [25.98, 31.55, 6.12, 3.61]}]}, {"id": "summary-ring", "img": "compare/ui-keys-summary-ring.png", "group": "target", "tab": "Clipped ring", "title": "A focus ring its box clipped", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Operate › Responsibility; Tab to the summary", "measure": {}, "items": [{"n": 3, "head": "The ring shows", "text": "Drawn just inside the summary, which fills its rounded box. It shows in high contrast too.", "x": 20.0, "y": 54.04, "box": [17.92, 52.01, 78.75, 4.06]}]}, {"id": "phone-table", "img": "compare/ui-keys-phone-table.png", "group": "target", "tab": "Phone table", "title": "A wide table on a phone", "w": 390, "h": 844, "zoom": 1, "size": "390 px window, Operate › Capacity; Tab from the control before the table", "measure": {}, "items": [{"n": 5, "head": "A named region", "text": "The table’s box takes focus and is the region “Outage sensitivity”; the arrow keys scroll it.", "x": 16.41, "y": 61.63, "box": [8.72, 59.26, 82.56, 20.78]}]}, {"id": "config-320", "img": "compare/ui-keys-config-320.png", "group": "target", "tab": "Config 320", "title": "Config’s title at 320 px", "w": 320, "h": 700, "zoom": 1, "size": "320 px window, Config", "measure": {}, "items": [{"n": 6, "head": "Wraps", "text": "The whole title shows, on two lines.", "x": 18.75, "y": 14.84, "box": [9.38, 11.98, 81.25, 6.72]}]}, {"id": "ov-theme-today", "img": "compare/ui-keys-ov-theme-today.png", "group": "today", "tab": "OV theme today", "title": "Build 241: the same", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, OV › OV-1; Enter on Light theme", "measure": {}, "items": [{"n": 1, "head": "Focus lost", "text": "The switch redrew and focus fell to the page: no ring anywhere, and the next Tab starts again from the top."}]}, {"id": "walk-prev-today", "img": "compare/ui-keys-walk-prev-today.png", "group": "today", "tab": "Walkthrough today", "title": "Build 241: the same", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Operate › Event walkthrough; Next, then Previous", "measure": {}, "items": [{"n": 1, "head": "Focus lost", "text": "Previous, now disabled, was replaced, and focus fell to the page."}, {"n": 4, "head": "Colour alone", "text": "Only its colour said which dot is the current step."}]}, {"id": "preset-today", "img": "compare/ui-keys-preset-today.png", "group": "today", "tab": "Preset today", "title": "Build 241: the same", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Operate › Data quality; Enter on Schema drift", "measure": {}, "items": [{"n": 1, "head": "Focus lost", "text": "The presets redrew and focus fell to the page."}, {"n": 4, "head": "Colour alone", "text": "Only its colour said which preset is chosen."}]}, {"id": "summary-ring-today", "img": "compare/ui-keys-summary-ring-today.png", "group": "today", "tab": "Clipped ring today", "title": "Build 241: the same", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Operate › Responsibility; Tab to the summary", "measure": {}, "items": [{"n": 3, "head": "No ring", "text": "The summary has focus, but its ring is drawn outside it, and its box clips it away."}]}, {"id": "phone-table-today", "img": "compare/ui-keys-phone-table-today.png", "group": "today", "tab": "Phone table today", "title": "Build 241: the same", "w": 390, "h": 844, "zoom": 1, "size": "390 px window, Operate › Capacity; the same Tab", "measure": {}, "items": [{"n": 5, "head": "Unnamed", "text": "It looks the same: Chromium’s Tab reaches the box too, but as an unnamed stop, so a screen reader reads out the whole table. Not every browser reaches it."}]}, {"id": "config-320-today", "img": "compare/ui-keys-config-320-today.png", "group": "today", "tab": "Config 320 today", "title": "Build 241: the same", "w": 320, "h": 700, "zoom": 1, "size": "320 px window, Config", "measure": {}, "items": [{"n": 6, "head": "Cut short", "text": "“See where your configuration…”, with no way to read the rest."}]}];
+const tabs=document.getElementById('tabs'),stage=document.getElementById('stage'),shot=document.getElementById('shot'),img=document.getElementById('img'),hl=document.getElementById('hl'),list=document.getElementById('list');
+let current=null;
+SCENES.forEach((s,i)=>{if(i&&s.group!==SCENES[i-1].group){const sep=document.createElement('span');sep.className='sep';sep.setAttribute('aria-hidden','true');tabs.append(sep)}const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.id='tab-'+s.id;b.dataset.id=s.id;b.dataset.group=s.group;b.textContent=s.tab;b.onclick=()=>show(s.id);b.onkeydown=e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;e.preventDefault();const all=[...tabs.querySelectorAll('button')],n=all[(all.indexOf(b)+(e.key==='ArrowRight'?1:all.length-1))%all.length];n.focus();show(n.dataset.id)};tabs.append(b)});
+function mark(n,on){const s=current;if(!s)return;const it=s.items.find(x=>x.n===n);list.querySelectorAll('li').forEach(li=>li.classList.toggle('on',on&&Number(li.dataset.n)===n));if(on&&it){hl.style.display='block';hl.style.left=it.box[0]+'%';hl.style.top=it.box[1]+'%';hl.style.width=it.box[2]+'%';hl.style.height=it.box[3]+'%'}else hl.style.display='none'}
+function show(id){const s=SCENES.find(x=>x.id===id)||SCENES[0];current=s;
+ tabs.querySelectorAll('button').forEach(b=>{const on=b.dataset.id===s.id;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});
+ stage.classList.toggle('today',s.group==='today');stage.setAttribute('role','tabpanel');stage.setAttribute('aria-labelledby','tab-'+s.id);
+ img.src=s.img;shot.style.maxWidth=s.w*s.zoom+'px';img.alt=s.title;document.getElementById('cap').innerHTML='<b>'+s.title+'</b>';document.getElementById('size').textContent=s.size;
+ document.getElementById('kind').textContent=s.group==='today'?'BUILD 241 TODAY':'TARGET';document.getElementById('title').textContent=s.title;
+ shot.querySelectorAll('.marker').forEach(m=>m.remove());hl.style.display='none';
+ s.items.filter(it=>it.x!=null).forEach(it=>{const m=document.createElement('button');m.type='button';m.className='marker';m.textContent=it.n;m.style.left=it.x+'%';m.style.top=it.y+'%';m.setAttribute('aria-label',it.n+'. '+it.head);m.onmouseenter=m.onfocus=()=>mark(it.n,true);m.onmouseleave=m.onblur=()=>mark(it.n,false);shot.append(m)});
+ list.innerHTML=s.items.map(it=>'<li data-n="'+it.n+'" tabindex="0"><span class="n">'+it.n+'</span><span><b>'+it.head+'</b><span>'+it.text+'</span></span></li>').join('');
+ list.querySelectorAll('li').forEach(li=>{const n=Number(li.dataset.n);li.onmouseenter=li.onfocus=()=>mark(n,true);li.onmouseleave=li.onblur=()=>mark(n,false)});
+ try{history.replaceState(null,'','#'+s.id)}catch(e){}}
+show((location.hash||'').slice(1));
+</script>
+</body>
+</html>

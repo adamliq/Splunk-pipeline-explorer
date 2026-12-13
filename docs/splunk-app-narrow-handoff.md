@@ -38,7 +38,7 @@ faults turned up; 1.241.0 fixes them, numbered on from the page's twelve fixes.
   Tab order, and again if Splunk Web draws it again: from Splunk's own skip link, the next Tab goes into the frame, to
   Back to Splunk (`explorer.js`, `skipPanel`).
 - **Version 1.241.0, build 24100:** made with Build 241, so `APP_REVISION` is back to 0. The package,
-  [`splunk-app/dist/splunk_pipeline_explorer-1.241.0.tgz`](../splunk-app/dist/splunk_pipeline_explorer-1.241.0.tgz),
+  `splunk-app/dist/splunk_pipeline_explorer-1.241.0.tgz` (since replaced by 1.242.0's),
   replaces 1.240.2's. 13 files, 1,204,455 bytes, SHA-256
   `cf2966e4ff87a5319cc47bcb0b2bdd3e336be5690f27cb1500161d6cc0912385`.
 - **[`tools/splunk-app-frame-check.js`](../tools/splunk-app-frame-check.js)** has 17 checks (was 16), and its stand-in

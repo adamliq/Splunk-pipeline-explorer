@@ -1,5 +1,5 @@
 <nav search_view="search" color="#0b1620">
   <view name="explorer" default="true" icon="nodetopology" />
-  <a href="../../static/app/splunk_pipeline_explorer/explorer.html?v=1.241.0" target="_blank" icon="layout">Open in a new tab</a>
+  <a href="../../static/app/splunk_pipeline_explorer/explorer.html?v=1.242.0" target="_blank" icon="layout">Open in a new tab</a>
   <view name="search" />
 </nav>

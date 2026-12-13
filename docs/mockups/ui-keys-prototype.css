@@ -1,0 +1,10 @@
+/* Build 242: every control outside the Builder, used from the keyboard, and every view on a phone. */
+
+/* ---- Config's title wraps where the window is too narrow for it (320 px), rather than being cut short with no way to
+   read the rest. Where it fits, nothing changes. */
+.propsTitle205 strong{white-space:normal;overflow-wrap:anywhere}
+
+/* ---- A focus ring the box round it clipped away. Operate's "Edit component responsibility assignments" fills its
+   rounded box, which hides whatever overflows it, so the ring drawn outside it never showed, in any colours. It is
+   drawn just inside instead. */
+.responsibilityEditorWrap>summary:focus-visible{outline-offset:-4px}

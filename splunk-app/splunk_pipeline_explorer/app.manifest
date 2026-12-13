@@ -5,7 +5,7 @@
     "id": {
       "group": null,
       "name": "splunk_pipeline_explorer",
-      "version": "1.241.0"
+      "version": "1.242.0"
     },
     "author": [
       {

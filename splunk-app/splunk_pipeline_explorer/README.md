@@ -1,6 +1,6 @@
 # Splunk Pipeline Explorer
 
-**Version:** 1.241.0 (the page's Build 241)
+**Version:** 1.242.0 (the page's Build 242)
 
 Follow data from source acquisition to searchable buckets. The Explorer shows Splunk's processing pipeline stage by
 stage, the components that run each stage and the ways each can fail. It also has a topology Builder, architecture

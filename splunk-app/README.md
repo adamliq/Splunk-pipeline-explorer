@@ -1,6 +1,6 @@
 # The Explorer as a Splunk app
 
-- **Install:** [`dist/splunk_pipeline_explorer-1.241.0.tgz`](dist/splunk_pipeline_explorer-1.241.0.tgz). In Splunk Web, go to
+- **Install:** [`dist/splunk_pipeline_explorer-1.242.0.tgz`](dist/splunk_pipeline_explorer-1.242.0.tgz). In Splunk Web, go to
   **Apps > Manage Apps > Install app from file**, upload it, then restart Splunk. Splunk shows a placeholder for
   the app's icon until it restarts.
 - **What it is:** [`splunk_pipeline_explorer/`](splunk_pipeline_explorer/) is the app's source. Its
