@@ -78,4 +78,13 @@ expected version 1.240.0 and Build 240, which it read from the repository.
 
 ### On GitHub
 
-The workflow runs on the push that adds it; its result is recorded here once GitHub has run it.
+The push that added the workflow (`83c4ba9`) ran it,
+[run 49089967904](https://github.com/adamliq/Splunk-pipeline-explorer/actions/runs/49089967904). Both jobs passed:
+
+| Job | Result | Time |
+|---|---|---|
+| Splunk app matches the site and passes AppInspect | success | 30 s |
+| The site works offline | success | 1 min 46 s |
+
+A job passes only if each of its steps does. So the package matched the page, AppInspect ran and its report had no
+failures or errors, and the offline check passed all its checks.
