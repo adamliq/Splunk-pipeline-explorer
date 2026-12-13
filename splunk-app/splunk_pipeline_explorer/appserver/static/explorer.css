@@ -1,11 +1,11 @@
-/* The Explorer's frame fills the page below Splunk's bar and beside its app menu: no dashboard padding, header or
-   panel edge around it. explorer.js sets the frame's height to the space left in the window, and marks the page
-   pe-framed once the frame is in. */
+/* The Explorer, full screen: the view hides Splunk's bar and the app's menu (hideChrome), and the frame fills the
+   window, with no dashboard padding, header or panel edge around it. explorer.js sets the frame's height to the space
+   left in the window, and marks the page pe-framed once the frame is in. */
 .dashboard-body{padding:0!important}
 /* The dashboard's header is empty (its title and edit controls are hidden) but still takes 48 px. */
 .dashboard-header-dashboardheader{display:none!important}
 #pe_panel,#pe_panel .dashboard-panel,#pe_panel .panel-body,#pe_panel .panel-element-row,#pe_panel .html{padding:0!important;margin:0!important;border:0!important;background:transparent!important}
-.pe-frame{display:block;width:100%;height:calc(100vh - 56px);border:0}
+.pe-frame{display:block;width:100%;height:100vh;border:0}
 /* The frame scrolls itself; the page around it doesn't. */
 html.pe-framed,html.pe-framed body{overflow:hidden!important}
 .pe-fallback{margin:16px;font-size:14px}

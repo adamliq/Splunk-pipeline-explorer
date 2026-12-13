@@ -6,8 +6,9 @@ python3 -I tools/build-splunk-app.py --check   say whether the package in splunk
 
 The app is splunk-app/splunk_pipeline_explorer, with index.html copied in as appserver/static/explorer.html, byte for
 byte. Its version is 1.<page build>.<APP_REVISION> and its build 100 x <page build> + APP_REVISION, from the build
-number index.html's records set; raise APP_REVISION for a change to the app alone. The version also goes into the
-frame's address and the nav's link, as ?v=, because Splunk Web tells browsers to keep an app's static files for a year.
+number index.html's records set. Raise APP_REVISION for a change to the app alone, and set it back to 0 for the next
+page build. The version also goes into the frame's address and the nav's link, as ?v=, because Splunk Web tells
+browsers to keep an app's static files for a year.
 
 The package is splunk-app/dist/splunk_pipeline_explorer-<version>.tgz, one folder named for the app, files 644 and
 folders 755, owned by root, dated by the page's build date, in name order: the same page and app make the same bytes.
@@ -15,7 +16,7 @@ folders 755, owned by root, dated by the page's build date, in name order: the s
 import datetime, gzip, hashlib, io, os, re, sys, tarfile
 
 APP = 'splunk_pipeline_explorer'
-APP_REVISION = 0
+APP_REVISION = 1
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'splunk-app', APP)
 DIST = os.path.join(ROOT, 'splunk-app', 'dist')
@@ -42,6 +43,12 @@ def stamp(text, version, build):
 
 STAMPED = ('default/app.conf', 'default/data/ui/nav/default.xml', 'default/data/ui/views/explorer.xml',
            'appserver/static/explorer.js', 'app.manifest', 'README.md')
+# Files outside the app that name its package: the build stamps the package's name in them.
+NAMED = (os.path.join(ROOT, 'splunk-app', 'README.md'),)
+
+
+def name_package(text, version):
+    return re.sub(APP + r'-[0-9.]+(?=\.tgz)', APP + '-' + version, text)
 
 
 def app_files(page_bytes, version, build):
@@ -94,6 +101,7 @@ def main():
     if check:
         ok = os.path.exists(target) and open(target, 'rb').read() == data
         stale = [rel for rel in STAMPED if open(os.path.join(SRC, rel), encoding='utf-8').read() != stamp(open(os.path.join(SRC, rel), encoding='utf-8').read(), version, app_build)]
+        stale += [os.path.relpath(p, ROOT) for p in NAMED if open(p, encoding='utf-8').read() != name_package(open(p, encoding='utf-8').read(), version)]
         print(f'{name}: ' + ('the same as this page and app make' if ok else 'missing or different: run tools/build-splunk-app.py'))
         if stale:
             print('not stamped with', version + ':', ', '.join(stale))
@@ -108,6 +116,11 @@ def main():
         path = os.path.join(SRC, rel)
         text = open(path, encoding='utf-8').read()
         new = stamp(text, version, app_build)
+        if new != text:
+            open(path, 'w', encoding='utf-8').write(new)
+    for path in NAMED:
+        text = open(path, encoding='utf-8').read()
+        new = name_package(text, version)
         if new != text:
             open(path, 'w', encoding='utf-8').write(new)
     files = app_files(page_bytes, version, app_build)

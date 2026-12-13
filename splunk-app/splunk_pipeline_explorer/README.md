@@ -1,6 +1,6 @@
 # Splunk Pipeline Explorer
 
-**Version:** 1.240.0 (the page's Build 240)
+**Version:** 1.240.1 (the page's Build 240)
 
 Follow data from source acquisition to searchable buckets. The Explorer shows Splunk's processing pipeline stage by
 stage, the components that run each stage and the ways each can fail. It also has a topology Builder, architecture
@@ -10,8 +10,9 @@ views (OV, SV, CV and the rest), and guides to operate, diagnose and test a depl
 
 - The Splunk Pipeline Explorer page, `appserver/static/explorer.html`, is the same file as the project's `index.html`,
   byte for byte.
-- The app's one view, **Explorer**, shows that page in a frame that fills the window below Splunk's bar.
-  **Open in a new tab**, in the app's menu, opens the page on its own.
+- The app's one view, **Explorer**, shows that page full screen: it hides Splunk's bar and the app's menu, and the
+  page fills the window. To go back to Splunk, use the browser's Back button. The app's menu, on its other pages such
+  as Search, has **Explorer**, **Open in a new tab** (the page on its own) and **Search**.
 - It runs entirely in the browser. It reads no Splunk data and runs no searches. It sends nothing to Splunk or
   anywhere else. It has no inputs, saved searches, lookups, KV store collections, scripts or setup. Links to Splunk's
   documentation open in a new tab.
@@ -48,19 +49,20 @@ an admin can open `/en-US/_bump` in Splunk Web and press **Bump version**.
 
 ## Use
 
-Open **Splunk Pipeline Explorer** from Splunk's app list. The Explorer opens on its Flow view. Its own menu switches
-between Flow, Matrix, Config, Builder, OV, Operate, Diagnose, Failure Lab and Changes. Splunk's bar and the app's menu
-stay beside it.
+Open **Splunk Pipeline Explorer** from Splunk's app list. The Explorer opens full screen, on its Flow view. Its own menu
+switches between Flow, Matrix, Config, Builder, OV, Operate, Diagnose, Failure Lab and Changes. The browser's Back
+button returns to the Splunk page you came from.
 
 ## Files
 
 - `default/app.conf`, `app.manifest`: the app's name, version and build.
-- `default/data/ui/views/explorer.xml`: the Explorer view, a Simple XML dashboard with one panel.
+- `default/data/ui/views/explorer.xml`: the Explorer view, a Simple XML dashboard with one panel. It hides Splunk's bar
+  and the app's menu (`hideChrome`), and its own title, Edit and Export (`hideTitle`, `hideEdit`, `hideExport`).
 - `default/data/ui/nav/default.xml`: the app's menu (Explorer, Open in a new tab, Search).
 - `appserver/static/explorer.html`: the page.
 - `appserver/static/explorer.js`: makes the page's frame and fits it to the window. Splunk removes iframes from a
   dashboard's own HTML, so the app's script adds it. It imports nothing.
-- `appserver/static/explorer.css`: lets the frame fill the page.
+- `appserver/static/explorer.css`: lets the frame fill the window.
 - `metadata/default.meta`: everyone reads, admins write, the views stay in this app.
 - `static/`: the app's icons.
 

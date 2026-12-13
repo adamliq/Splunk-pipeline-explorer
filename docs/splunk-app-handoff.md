@@ -4,14 +4,16 @@
 **Start from:** Build 240, as merged to `main`.
 **Applied:** on the branch `claude/build-page-layout-bl6jk1`, and merged to `main`. It adds a folder and two tools;
 `index.html` is unchanged.
+**Since:** version 1.240.1 opens the Explorer full screen, without Splunk's bar or the app's menu:
+[`splunk-app-full-screen-handoff.md`](splunk-app-full-screen-handoff.md).
 
 **The request:** "Make as a Splunk app".
 
 **What was added:**
 - [`splunk-app/splunk_pipeline_explorer/`](../splunk-app/splunk_pipeline_explorer/): the app's source, all but its page.
   Its [README](../splunk-app/splunk_pipeline_explorer/README.md) says what it does and how to install, upgrade and use it.
-- [`splunk-app/dist/splunk_pipeline_explorer-1.240.0.tgz`](../splunk-app/dist/splunk_pipeline_explorer-1.240.0.tgz): the
-  package to install, with `index.html` in it as the page. 13 files, 1,197,730 bytes, SHA-256
+- `splunk-app/dist/splunk_pipeline_explorer-1.240.0.tgz`, since replaced by 1.240.1's: the package to install, with
+  `index.html` in it as the page. 13 files, 1,197,730 bytes, SHA-256
   `db49e2252c976f95f5ebe4759fbf6d9bc8a303a7a109f7216e4845d387742ad6`.
 - [`tools/build-splunk-app.py`](../tools/build-splunk-app.py): builds the package from `index.html` (see "Building a new
   package").

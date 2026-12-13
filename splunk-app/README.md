@@ -1,6 +1,6 @@
 # The Explorer as a Splunk app
 
-- **Install:** [`dist/splunk_pipeline_explorer-1.240.0.tgz`](dist/splunk_pipeline_explorer-1.240.0.tgz). In Splunk Web, go to
+- **Install:** [`dist/splunk_pipeline_explorer-1.240.1.tgz`](dist/splunk_pipeline_explorer-1.240.1.tgz). In Splunk Web, go to
   **Apps > Manage Apps > Install app from file**, upload it, then restart Splunk. Splunk shows a placeholder for
   the app's icon until it restarts.
 - **What it is:** [`splunk_pipeline_explorer/`](splunk_pipeline_explorer/) is the app's source. Its
@@ -12,5 +12,6 @@
 - **Kept in step with the site:** [`CLAUDE.md`](../CLAUDE.md) has the rules. Every push runs
   [`.github/workflows/site-and-app.yml`](../.github/workflows/site-and-app.yml). To test the app in Splunk, run
   `tools/splunk-lab.sh` then `tools/splunk-app-check.js`.
-- **How it was made and checked:** [`docs/splunk-app-handoff.md`](../docs/splunk-app-handoff.md) and
-  [`docs/site-and-app-handoff.md`](../docs/site-and-app-handoff.md).
+- **How it was made and checked:** [`docs/splunk-app-handoff.md`](../docs/splunk-app-handoff.md),
+  [`docs/site-and-app-handoff.md`](../docs/site-and-app-handoff.md), and for 1.240.1, which opens the Explorer full
+  screen, [`docs/splunk-app-full-screen-handoff.md`](../docs/splunk-app-full-screen-handoff.md).

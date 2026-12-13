@@ -1,6 +1,6 @@
-// The Splunk app, checked in Splunk Web as people use it: Splunk's app list and the app's icon, the Explorer in its
-// frame (every view and OV tab, the Builder, an export, browser storage), the frame's fit at three window sizes, the
-// app's menu, the panel without the app's script, and a user without admin rights. Run it against a Splunk Web with the
+// The Splunk app, checked in Splunk Web as people use it: Splunk's app list and the app's icon, the Explorer full
+// screen (every view and OV tab, the Builder, an export, browser storage, the window filled at three sizes), the app's
+// menu on its other pages, the panel without the app's script, and a user without admin rights. Run it against a Splunk Web with the
 // app installed and restarted, such as tools/splunk-lab.sh makes.
 //
 //   SPLUNK_PASSWORD=<admin password> SPLUNK_USER_PASSWORD=<test user password> node tools/splunk-app-check.js [shots dir]
@@ -27,10 +27,12 @@ async function session(b,user,pw,size=[1440,900]){const ctx=await b.newContext({
 const watch=p=>{const out=[];p.on('console',m=>{if(m.type()==='error')out.push(m.text().slice(0,200))});p.on('pageerror',e=>out.push('page: '+e.message.slice(0,200)));return out};
 const explorerFrame=async p=>{for(let i=0;i<100;i++){const f=p.frames().find(f=>/\/explorer\.html/.test(f.url()));if(f){try{await f.waitForFunction(()=>typeof switchView==='function'&&document.readyState==='complete',null,{timeout:30000});return f}catch{}}await p.waitForTimeout(200)}return null};
 const openApp=async p=>{await p.goto(`${BASE}/${L}/app/${APP}/explorer`,{waitUntil:'domcontentloaded'});const f=await explorerFrame(p);await p.waitForTimeout(3500);return f};
+// Full screen: the frame is the whole window, Splunk's bar and the app's menu are hidden, and the page doesn't scroll.
 const fitOf=p=>p.evaluate(()=>{const f=document.getElementById('pe_frame');if(!f)return null;const q=f.getBoundingClientRect();window.scrollTo(0,600);
- const rail=document.querySelector('[data-test="nav-panel"]');const r=rail?rail.getBoundingClientRect():null;
- return {top:Math.round(q.top),bottom:Math.round(q.bottom),left:Math.round(q.left),right:Math.round(q.right),w:innerWidth,h:innerHeight,railRight:r?Math.round(r.right):null,scrolled:window.scrollY,overflow:getComputedStyle(document.documentElement).overflow}});
-const fits=r=>!!r&&r.top<=60&&Math.abs(r.bottom-r.h)<=1&&Math.abs(r.right-r.w)<=1&&(r.railRight==null||Math.abs(r.left-r.railRight)<=1)&&r.scrolled===0;
+ const shown=s=>[...document.querySelectorAll(s)].some(e=>e.checkVisibility()&&e.getBoundingClientRect().height>0);
+ return {top:Math.round(q.top),bottom:Math.round(q.bottom),left:Math.round(q.left),right:Math.round(q.right),w:innerWidth,h:innerHeight,
+  splunkBar:shown('[data-view="views/shared/splunkbar/Master"]'),appMenu:shown('[data-view="views/shared/appbar/Master"],[data-test="nav-panel"]'),scrolled:window.scrollY}});
+const fits=r=>!!r&&r.top===0&&r.left===0&&Math.abs(r.bottom-r.h)<=1&&Math.abs(r.right-r.w)<=1&&!r.splunkBar&&!r.appMenu&&r.scrolled===0;
 (async()=>{const b=await chromium.launch();const index=fs.readFileSync(INDEX);
  // ---- Splunk's own console errors on a page of its own, to tell them from the app's.
  {const {ctx,p}=await session(b,'admin',ADMIN_PW);const e=watch(p);await p.goto(`${BASE}/${L}/app/search/search`,{waitUntil:'domcontentloaded'});await p.waitForTimeout(8000);
@@ -56,7 +58,7 @@ const fits=r=>!!r&&r.top<=60&&Math.abs(r.bottom-r.h)<=1&&Math.abs(r.right-r.w)<=
  const doc=f&&await f.evaluate(()=>({title:document.title,build:document.getElementById('topologyBuilder')?.dataset.buildNumber,view:state.view}));
  ok(`It is Build ${BUILD}, on its Flow view`,!!doc&&doc.build===BUILD&&doc.title.includes(`Build ${BUILD}`)&&doc.view==='flow',doc);
  const fit1=await fitOf(p);await p.screenshot({path:path.join(SHOTS,'app-1440.png')});
- ok('At 1440 x 900 the frame fills the window below Splunk\'s bar and beside the app menu, and the page doesn\'t scroll',fits(fit1),fit1);
+ ok('At 1440 x 900 the Explorer fills the whole window: Splunk\'s bar and the app\'s menu are hidden, and the page doesn\'t scroll',fits(fit1),fit1);
  // ---- The Explorer at work inside Splunk Web.
  const views=await f.evaluate(()=>[...new Set([...document.querySelectorAll('[data-view]')].map(e=>e.dataset.view).filter(Boolean))]);
  const drawn=[];for(const v of views){await f.evaluate(v=>switchView(v),v);await p.waitForTimeout(450);if(await f.evaluate(v=>state.view===v,v))drawn.push(v)}
@@ -83,19 +85,24 @@ const fits=r=>!!r&&r.top<=60&&Math.abs(r.bottom-r.h)<=1&&Math.abs(r.right-r.w)<=
  const nodes=json&&(function find(x){if(Array.isArray(x))return null;for(const [k,v] of Object.entries(x||{})){if(/nodes$/i.test(k)&&Array.isArray(v))return v.length;if(v&&typeof v==='object'){const n=find(v);if(n!=null)return n}}return null})(json);
  ok('File > Export JSON (then Export anyway) saves the topology from inside Splunk Web',!!d&&/\.json$/.test(d.suggestedFilename())&&nodes===n1,{review,file:d&&d.suggestedFilename(),nodes,n1,keys:json&&Object.keys(json).slice(0,8)});
  // ---- The app's menu.
- const nav=await p.evaluate(()=>[...document.querySelectorAll('[data-test="nav-panel"] a')].map(a=>({t:a.textContent.trim().replace(/\s+/g,' '),href:a.href,target:a.target})).filter(x=>x.t));
- const newTab=nav.find(x=>/Open in a new tab/.test(x.t)),search=nav.find(x=>/^Search$/.test(x.t));
- ok('The menu has Explorer, Open in a new tab and Search',!!nav.find(x=>/^Explorer$/.test(x.t))&&!!newTab&&!!search,nav);
- const popup=ctx.waitForEvent('page',{timeout:20000}).catch(()=>null);await p.click('[data-test="nav-panel"] a:has-text("Open in a new tab")').catch(()=>{});const tab=await popup;
+ await p.goto(`${BASE}/${L}/app/${APP}/search`,{waitUntil:'domcontentloaded'});await p.waitForTimeout(5000);
+ const nav=await p.evaluate(()=>[...document.querySelectorAll('[data-test="nav-panel"] a')].filter(a=>a.checkVisibility()).map(a=>({t:a.textContent.trim().replace(/\s+/g,' '),href:a.href,target:a.target})).filter(x=>x.t));
+ const newTab=nav.find(x=>/Open in a new tab/.test(x.t)),search=nav.find(x=>/^Search$/.test(x.t)),explorer=nav.find(x=>/^Explorer$/.test(x.t));
+ const chrome=await p.evaluate(()=>{const shown=s=>[...document.querySelectorAll(s)].some(e=>e.checkVisibility()&&e.getBoundingClientRect().height>0);
+  return {splunkBar:shown('[data-view="views/shared/splunkbar/Master"]'),appMenu:shown('[data-test="nav-panel"]')}});
+ ok('The app\'s Search page keeps Splunk\'s bar and the app\'s menu: Explorer, Open in a new tab, Search',/Search/.test(await p.title())&&chrome.splunkBar&&chrome.appMenu&&!!explorer&&!!newTab&&!!search,{title:await p.title(),chrome,nav});
+ const popup=ctx.waitForEvent('page',{timeout:20000}).catch(()=>null);await p.locator('[data-test="nav-panel"] a[href*="explorer.html"]').first().click().catch(()=>{});const tab=await popup;
  let tabDoc=null;if(tab){await tab.waitForLoadState('load');await tab.waitForTimeout(1500);tabDoc={url:tab.url().replace(BASE,''),title:await tab.title()};await tab.setViewportSize({width:1440,height:900});await tab.screenshot({path:path.join(SHOTS,'new-tab.png')});await tab.close()}
- ok('Open in a new tab opens the page on its own, in a new tab',!!tabDoc&&tabDoc.url===`/${L}/static/app/${APP}/explorer.html?v=${VERSION}`&&tabDoc.title.includes(`Build ${BUILD}`)&&newTab.target==='_blank',{tabDoc,newTab});
- await p.goto(search.href,{waitUntil:'domcontentloaded'});await p.waitForTimeout(4000);
- ok('Search opens Splunk\'s search page in the app',new RegExp(`/app/${APP}/search`).test(p.url())&&/Search/.test(await p.title()),[p.url(),await p.title()]);
+ ok('Open in a new tab opens the page on its own, in a new tab',!!tabDoc&&tabDoc.url===`/${L}/static/app/${APP}/explorer.html?v=${VERSION}`&&tabDoc.title.includes(`Build ${BUILD}`)&&!!newTab&&newTab.target==='_blank',{tabDoc,newTab});
+ await p.goto(`${BASE}/${L}/app/${APP}/search`,{waitUntil:'domcontentloaded'});await p.waitForTimeout(4000);
+ await Promise.all([p.waitForNavigation({timeout:30000}).catch(()=>{}),p.locator('[data-test="nav-panel"] a[href$="/explorer"]').first().click().catch(()=>{})]);
+ await explorerFrame(p);await p.waitForTimeout(3000);const fromMenu=await fitOf(p);
+ ok('The menu\'s Explorer opens it full screen',new RegExp(`/app/${APP}/explorer$`).test(new URL(p.url()).pathname)&&fits(fromMenu),{url:p.url(),fromMenu});
  // ---- Other window sizes, and a resize.
  const sizes={};for(const [w,h] of [[1280,720],[1920,1080]]){await p.setViewportSize({width:w,height:h});await openApp(p);sizes[`${w}x${h}`]=await fitOf(p)}
  await p.screenshot({path:path.join(SHOTS,'app-1920.png')});
  await p.setViewportSize({width:1366,height:768});await p.waitForTimeout(1200);sizes['resized to 1366x768']=await fitOf(p);
- ok('The frame fits at 1280 x 720 and 1920 x 1080, and again when the window is resized',Object.values(sizes).every(fits),sizes);
+ ok('The Explorer fills the window at 1280 x 720 and 1920 x 1080, and again when the window is resized',Object.values(sizes).every(fits),sizes);
  // ---- Errors: inside the frame, and on the page around it.
  f=await explorerFrame(p);const inFrame=f?await f.evaluate(()=>window.__peErrs||[]):['no frame'];
  const ours=errs.filter(e=>!SPLUNK_NOISE.has(e));
@@ -109,5 +116,5 @@ const fits=r=>!!r&&r.top<=60&&Math.abs(r.bottom-r.h)<=1&&Math.abs(r.right-r.w)<=
  // ---- A user without admin rights.
  {const {ctx,p}=await session(b,TEST_USER,TEST_PW);const e=watch(p);const f=await openApp(p);
   const r=f&&await f.evaluate(()=>({title:document.title,views:document.querySelectorAll('[data-view]').length}));await p.screenshot({path:path.join(SHOTS,'user.png')});
-  ok(`A user with the user role (${TEST_USER}) opens the app and the Explorer`,!!r&&r.title.includes(`Build ${BUILD}`)&&fits(await fitOf(p)),r);await ctx.close()}
+  ok(`A user with the user role (${TEST_USER}) opens the app, and the Explorer full screen`,!!r&&r.title.includes(`Build ${BUILD}`)&&fits(await fitOf(p)),r);await ctx.close()}
  await b.close();console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(2)});

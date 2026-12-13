@@ -13,7 +13,8 @@ One page, two products, kept in step:
 1. Each change to `index.html` is a new build. Its records, a script before `</body>`, set the build number and date,
    as in the latest handoff in `docs/`.
 2. Run `python3 -I tools/build-splunk-app.py`. It stamps version `1.<build>.0` and build `<build>00` into the app's
-   files, writes the new package to `splunk-app/dist/` and removes the old one.
+   files, writes the new package to `splunk-app/dist/` and removes the old one. If a change to the app alone raised
+   `APP_REVISION` (below), set it back to 0 first.
 3. Commit `index.html` and `splunk-app/` together, never one without the other.
    `python3 -I tools/build-splunk-app.py --check` says whether they agree.
 
