@@ -169,6 +169,23 @@ The same as before, with the same two warnings about `explorer.html`, explained 
 The package AppInspect read and the lab installed is that file: Splunk's record of the install,
 `install_source_checksum`, is its SHA-1, `58891e88d3e44233a880fd4761a2cffb92e79bb8`.
 
+### On GitHub
+
+The push of this change (`2e13f86`) ran the workflow,
+[run 49096596349](https://github.com/adamliq/Splunk-pipeline-explorer/actions/runs/49096596349). The app's job passed.
+The site's job failed on the new frame check, at 1024 px in Flow and the views like it: on the runner's wider fonts,
+even the arrow had no room, and the check had asked for a header no taller everywhere. The script was right, showing
+the arrow alone. The check now holds it to that rule (`07501df`),
+[run 49097166517](https://github.com/adamliq/Splunk-pipeline-explorer/actions/runs/49097166517). Both jobs passed:
+
+| Job | Result | Time |
+|---|---|---|
+| Splunk app matches the site and passes AppInspect | success | 35 s |
+| The site works offline | success | 2 min 58 s |
+
+The site's job ran the offline check (22 of 22) and the frame check (16 of 16). On the runner, the header grew at 1024 px
+in Flow, Matrix, Config, Operate, Diagnose, Failure Lab and Changes.
+
 ## Not covered
 
 - **Splunk Cloud Platform:** not installed in a Cloud stack. AppInspect's Splunk Cloud checks pass.
