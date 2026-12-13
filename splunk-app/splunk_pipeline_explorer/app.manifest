@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "2.0.0",
+  "info": {
+    "title": "Splunk Pipeline Explorer",
+    "id": {
+      "group": null,
+      "name": "splunk_pipeline_explorer",
+      "version": "1.240.0"
+    },
+    "author": [
+      {
+        "name": "Splunk Pipeline Explorer",
+        "email": null,
+        "company": null
+      }
+    ],
+    "releaseDate": null,
+    "description": "Follow data from source acquisition to searchable buckets: the pipeline's stages, components and failures, a topology Builder, architecture views, and guides to operate, diagnose and test it. It runs in the browser, reads no Splunk data and sends nothing anywhere.",
+    "classification": {
+      "intendedAudience": null,
+      "categories": [],
+      "developmentStatus": null
+    },
+    "commonInformationModels": null,
+    "license": {
+      "name": null,
+      "text": null,
+      "uri": null
+    },
+    "privacyPolicy": {
+      "name": null,
+      "text": null,
+      "uri": null
+    },
+    "releaseNotes": {
+      "name": null,
+      "text": null,
+      "uri": null
+    }
+  },
+  "dependencies": null,
+  "tasks": null,
+  "inputGroups": null,
+  "incompatibleApps": null,
+  "platformRequirements": null,
+  "supportedDeployments": [
+    "_standalone",
+    "_distributed",
+    "_search_head_clustering"
+  ],
+  "targetWorkloads": [
+    "_search_heads"
+  ]
+}

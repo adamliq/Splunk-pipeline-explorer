@@ -1,0 +1,5 @@
+# Everyone can open the app and its Explorer; admins (sc_admin in Splunk Cloud) change them. The views stay in this
+# app: other apps don't list them.
+[]
+access = read : [ * ], write : [ admin, sc_admin ]
+export = none

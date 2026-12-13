@@ -1,0 +1,12 @@
+# The Explorer as a Splunk app
+
+- **Install:** [`dist/splunk_pipeline_explorer-1.240.0.tgz`](dist/splunk_pipeline_explorer-1.240.0.tgz). In Splunk Web, go to
+  **Apps > Manage Apps > Install app from file**, upload it, then restart Splunk. Splunk shows a placeholder for
+  the app's icon until it restarts.
+- **What it is:** [`splunk_pipeline_explorer/`](splunk_pipeline_explorer/) is the app's source. Its
+  [README](splunk_pipeline_explorer/README.md) says what the app does, what it keeps, and how to install, upgrade and use
+  it.
+- **Build it:** `python3 -I tools/build-splunk-app.py` packages `index.html` into the app. Run it after each page build.
+  It stamps the version (`1.<page build>.<app revision>`) in the app's files and writes the package to `dist/`.
+  `--check` says whether the package in `dist/` is the one the current page makes.
+- **How it was made and checked:** [`docs/splunk-app-handoff.md`](../docs/splunk-app-handoff.md).

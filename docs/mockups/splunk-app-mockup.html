@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pipeline Explorer App</title>
+<style>
+/* Builder look: dark, the canvas palette. */
+:root{--page:#070f17;--panel:#0c1823;--panel-2:#102131;--ink:#e4eef4;--ink-2:#b4c6d2;--muted:#8aa0b0;--rule:#24465a;--accent:#57c7e8;--accent-ink:#04121a;--today:#ff8d8d;--target:#8fe0b8;
+ --font:system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,"SFMono-Regular",Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 14px/1.5 var(--font)}
+.wrap{max-width:1500px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:3px 10px;font:600 11px/1.4 var(--mono);letter-spacing:.06em;color:var(--accent)}
+h1{margin:10px 0 6px;font:700 24px/1.2 var(--font);text-wrap:balance}
+.lede{margin:0;max-width:92ch;color:var(--ink-2)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 14px;align-items:center}
+.tabs .sep{width:1px;align-self:stretch;background:var(--rule);margin:0 6px}
+.tabs button{font:600 12.5px/1 var(--font);padding:9px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);color:var(--ink-2);cursor:pointer}
+.tabs button[data-group="today"]{border-style:dashed}
+.tabs button[aria-selected="true"]{border-color:var(--accent);color:var(--ink);background:var(--panel-2);box-shadow:inset 0 -3px 0 var(--accent)}
+.tabs button[data-group="today"][aria-selected="true"]{border-color:var(--today);box-shadow:inset 0 -3px 0 var(--today)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+figure{margin:0;min-width:0}
+.shot{position:relative;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:#04090e}
+.shot img{display:block;width:100%;height:auto}
+.marker{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--accent-ink);background:var(--accent);color:var(--accent-ink);font:800 13px/24px var(--font);text-align:center;box-shadow:0 0 0 3px rgba(87,199,232,.35),0 2px 8px rgba(0,0,0,.6);cursor:pointer;padding:0}
+.today .marker{background:var(--today);box-shadow:0 0 0 3px rgba(255,141,141,.35),0 2px 8px rgba(0,0,0,.6)}
+.marker:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hl{position:absolute;border:2px dashed var(--accent);border-radius:8px;background:rgba(87,199,232,.08);pointer-events:none;display:none}
+.today .hl{border-color:var(--today);background:rgba(255,141,141,.08)}
+figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;margin-top:8px;color:var(--muted);font-size:12.5px}
+figcaption b{color:var(--ink)}
+.notes{border:1px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px}
+.notes h2{margin:0 0 4px;font:700 15px/1.3 var(--font)}
+.notes .kind{font:600 11px var(--mono);letter-spacing:.06em;color:var(--target)}
+.today .notes .kind{color:var(--today)}
+.notes ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.notes li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:8px;border-radius:8px;border:1px solid transparent;cursor:default}
+.notes li.on{border-color:var(--rule);background:var(--panel-2)}
+.notes li .n{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:800 12px/24px var(--font);text-align:center}
+.today .notes li .n{background:var(--today)}
+.notes li b{display:block;font-weight:650;margin-bottom:2px}
+.notes li span{color:var(--ink-2);font-size:13px}
+.panel{margin-top:18px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px 16px}
+.panel h2{margin:0 0 8px;font:700 15px/1.3 var(--font)}
+.rules dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:0}
+.rules dt{color:var(--accent);font:600 12.5px/1.5 var(--mono)}
+.rules dd{margin:0;color:var(--ink-2)}
+.map{overflow-x:auto}
+.map table{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}
+.map th,.map td{text-align:left;vertical-align:top;padding:7px 10px;border-top:1px solid var(--rule)}
+.map th{color:var(--muted);font:600 11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;border-top:0}
+.map td:first-child{color:var(--ink);white-space:nowrap}
+.map td{color:var(--ink-2)}
+.map b{color:var(--ink);font-weight:600}
+.foot{margin-top:14px;color:var(--muted);font-size:12px}
+.foot code{font-family:var(--mono);color:var(--ink-2)}
+@media (max-width:1100px){.stage{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){h1{font-size:20px}.marker{width:22px;height:22px;font:800 11px/18px var(--font)}.rules dl{grid-template-columns:minmax(0,1fr)}.rules dt{margin-top:6px}}
+.map td code,.rules dd code{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.swatch{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.notes{min-width:0;overflow-wrap:anywhere}
+.panel p{margin:0 0 10px;color:var(--ink-2);font-size:13px}
+.panel a{color:inherit}
+.panel td:first-child{white-space:nowrap}
+.marker{width:auto;min-width:22px;padding:0 5px;border-radius:11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <span class="pill">SPLUNK APP · VERSION 1.240.0 · SPLUNK ENTERPRISE 10.6.2.5</span>
+ <h1>The Explorer as a Splunk app</h1>
+ <p class="lede">The Splunk Pipeline Explorer, Build 240, packaged as a Splunk app: install it from file, open it from Splunk’s app list, and it runs inside Splunk Web, under Splunk’s bar and beside the app’s menu. The page is the project’s index.html, unchanged. The pictures are from a Splunk Enterprise 10.6.2.5 lab at 1440 × 900, the app installed through Apps › Install app from file; the markers number the notes.</p>
+ <div class="tabs" role="tablist" aria-label="Scenes" id="tabs"></div>
+ <div class="stage" id="stage">
+  <figure>
+   <div class="shot" id="shot"><img id="img" alt=""><div class="hl" id="hl"></div></div>
+   <figcaption><span id="cap"></span><span id="size"></span></figcaption>
+  </figure>
+  <aside class="notes" aria-live="polite"><span class="kind" id="kind"></span><h2 id="title"></h2><ol id="list"></ol></aside>
+ </div>
+ <section class="panel map">
+  <h2>The app, part by part, and how each was checked</h2>
+  <table>
+   <thead><tr><th>#</th><th>Part</th><th>What it does</th><th>Checked in the lab</th></tr></thead>
+   <tbody>
+    <tr><td>1</td><td>App list</td><td>Splunk Pipeline Explorer, with its icon</td><td>Shown, the icon served from the app after the restart</td></tr>
+    <tr><td>2</td><td>Explorer view</td><td>A Simple XML dashboard (version 1.1); its script puts the page in a frame and fits it to the window</td><td>Fits at 1280 × 720, 1440 × 900 and 1920 × 1080, and on resize; no page scroll</td></tr>
+    <tr><td>3</td><td>The page</td><td>index.html, as appserver/static/explorer.html</td><td>Served byte for byte as text/html; Build 240</td></tr>
+    <tr><td>4</td><td>Views</td><td>All of the Explorer: Flow, Matrix, Config, Builder, OV, Operate, Diagnose, Failure Lab, Changes</td><td>Every view and all 28 OV tabs draw in the frame; no errors</td></tr>
+    <tr><td>5</td><td>Builder</td><td>Adds, draws and exports topologies</td><td>Adds a component; Export JSON saves the file</td></tr>
+    <tr><td>6</td><td>Storage</td><td>Drafts, saved topologies and settings in the browser, under Splunk Web’s address</td><td>Written and read in the frame</td></tr>
+    <tr><td>7</td><td>Menu</td><td>Explorer, Open in a new tab, Search</td><td>Each opens what it says</td></tr>
+    <tr><td>8</td><td>Versions</td><td>version 1.240.0, build 24000; the page’s address carries the version</td><td>Splunk Web caches an app’s files for a year: a new build and address fetch them afresh</td></tr>
+    <tr><td>9</td><td>No script</td><td>The panel links to the page</td><td>Shown with the script blocked</td></tr>
+    <tr><td>10</td><td>Permissions</td><td>Everyone reads; admin and sc_admin write; views stay in the app</td><td>A user with the user role opens it</td></tr>
+    <tr><td>11</td><td>AppInspect 4.4.1</td><td>All checks, and the Splunk Cloud set</td><td>0 failures, 0 errors; 2 warnings, explained in the handoff</td></tr>
+   </tbody>
+  </table>
+ </section>
+ <section class="panel rules">
+  <h2>How it is made</h2>
+  <dl>
+   <dt>A classic dashboard</dt><dd>Splunk 10.4 deprecated custom Mako templates and removed HTML dashboards, and AppInspect’s Splunk Cloud checks reject both. A Simple XML dashboard in version 1.1 is supported from Splunk Enterprise to Splunk Cloud.</dd>
+   <dt>A frame made by the app’s script</dt><dd>Splunk 10.6 removes iframes from a dashboard’s own HTML (web.conf, dashboard_html_allow_embeddable_content, off by default). The app doesn’t change that setting, which would apply to every dashboard: its script makes the frame, for the app’s own page, on Splunk Web’s own address.</dd>
+   <dt>A version in every address</dt><dd>Splunk Web tells browsers to keep an app’s static files for a year, and caches them itself by the app’s build. Each package raises the build and puts its version in the page’s address.</dd>
+  </dl>
+ </section>
+ <section class="panel rules">
+  <h2>Sources</h2>
+  <dl>
+   <dt>Splunk</dt><dd><a href="https://help.splunk.com/en/splunk-enterprise/release-notes-and-updates/release-notes/10.4/deprecated-features/deprecated-and-removed-in-version-10.4">Deprecated and removed in 10.4</a> (Mako templates, HTML dashboards, jQuery 2); <a href="https://dev.splunk.com/enterprise/docs/developapps/createapps/">Create a Splunk app</a> (icons, README, the install build); <a href="https://dev.splunk.com/enterprise/reference/dashboardnav">Navigation XML reference</a>.</dd>
+   <dt>Tools</dt><dd><a href="https://pypi.org/project/splunk-appinspect/">Splunk AppInspect</a> 4.4.1; the <a href="https://hub.docker.com/r/splunk/splunk">splunk/splunk</a> image, Splunk Enterprise 10.6.2.5.</dd>
+  </dl>
+ </section>
+ <p class="foot">Handoff: <code>docs/splunk-app-handoff.md</code> · App: <code>splunk-app/splunk_pipeline_explorer</code> · Package: <code>splunk-app/dist/splunk_pipeline_explorer-1.240.0.tgz</code>, built by <code>tools/build-splunk-app.py</code>.</p>
+</div>
+<script>
+const SCENES=[{"id": "list", "img": "compare/splunk-app-list.png", "group": "target", "tab": "App list", "title": "Splunk Pipeline Explorer in Splunk’s app list", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Splunk Enterprise 10.6.2.5, Home", "measure": {}, "items": [{"n": 1, "head": "The app and its icon", "text": "Named Splunk Pipeline Explorer, with the page’s own mark as its icon. Splunk shows a placeholder icon until it restarts after the install.", "x": 2.08, "y": 47.22, "box": [0, 45.0, 20.83, 5.78]}]}, {"id": "explorer", "img": "compare/splunk-app-explorer.png", "group": "target", "tab": "Explorer", "title": "The Explorer in Splunk Web", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, the app as it opens", "measure": {}, "items": [{"n": 2, "head": "The page, in a frame", "text": "It fills the window below Splunk’s bar and beside the app’s menu. The app’s script makes the frame and fits it to the window; the page around it doesn’t scroll.", "x": 96.8, "y": 56.0, "box": [9.44, 6.22, 90.56, 93.78]}, {"n": 3, "head": "The app’s icon", "text": "At the top of the app’s menu.", "x": 2.08, "y": 13.33, "box": [0, 11.11, 9.44, 5.56]}, {"n": 4, "head": "Open in a new tab", "text": "Opens the page on its own, in a new tab.", "x": 3.19, "y": 28.89, "box": [1.11, 26.67, 7.22, 9.78]}, {"n": 5, "head": "Search", "text": "Splunk’s search, in this app.", "x": 3.19, "y": 40.0, "box": [1.11, 37.78, 7.22, 7.78]}, {"n": 6, "head": "Build 240, unchanged", "text": "The page is index.html, byte for byte, served by Splunk Web from the app’s static folder.", "x": 17.78, "y": 10.05, "box": [15.69, 8.67, 27.14, 2.76]}]}, {"id": "builder", "img": "compare/splunk-app-builder.png", "group": "target", "tab": "Builder", "title": "The Builder inside Splunk Web", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, the Explorer’s Builder", "measure": {}, "items": [{"n": 7, "head": "The canvas at work", "text": "Components added and drawn as on the page alone; File › Export JSON saves the topology from inside the frame.", "x": 14.31, "y": 34.78, "box": [12.22, 32.56, 87.78, 48.39]}, {"n": 8, "head": "Its menus", "text": "The Explorer’s own menus, inside the frame: its keyboard flows and focus are the page’s.", "x": 18.53, "y": 14.0, "box": [17.47, 12.44, 2.13, 3.11]}]}, {"id": "new-tab", "img": "compare/splunk-app-new-tab.png", "group": "target", "tab": "New tab", "title": "Open in a new tab", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, the page on its own", "measure": {}, "items": [{"n": 4, "head": "The page on its own", "text": "At the app’s static address, with this version in it: explorer.html?v=1.240.0.", "x": 8.33, "y": 3.82, "box": [6.25, 2.44, 27.14, 2.76]}]}, {"id": "manage", "img": "compare/splunk-app-manage.png", "group": "target", "tab": "Manage Apps", "title": "Apps › Manage Apps", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Manage Apps filtered to “pipeline”", "measure": {}, "items": [{"n": 9, "head": "Version 1.240.0", "text": "Version 1.<page build>.<app revision>; update checks off. Splunk labels every app not from Splunkbase “Splunk” under App Origin. Beside it is Splunk’s own Splunk Pipeline Builders app, which ships with 10.6.", "x": 3.47, "y": 30.84, "box": [1.39, 29.07, 97.22, 3.56]}]}, {"id": "fallback", "img": "compare/splunk-app-fallback.png", "group": "target", "tab": "No script", "title": "With the app’s script blocked", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, explorer.js blocked", "measure": {}, "items": [{"n": 10, "head": "The panel’s own link", "text": "Splunk removes iframes from a dashboard’s own HTML, so without the script there is no frame: the panel says so, and links to the page.", "x": 12.64, "y": 9.11, "box": [10.56, 8.0, 88.33, 2.22]}]}];
+const tabs=document.getElementById('tabs'),stage=document.getElementById('stage'),shot=document.getElementById('shot'),img=document.getElementById('img'),hl=document.getElementById('hl'),list=document.getElementById('list');
+let current=null;
+SCENES.forEach((s,i)=>{if(i&&s.group!==SCENES[i-1].group){const sep=document.createElement('span');sep.className='sep';sep.setAttribute('aria-hidden','true');tabs.append(sep)}const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.id='tab-'+s.id;b.dataset.id=s.id;b.dataset.group=s.group;b.textContent=s.tab;b.onclick=()=>show(s.id);b.onkeydown=e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;e.preventDefault();const all=[...tabs.querySelectorAll('button')],n=all[(all.indexOf(b)+(e.key==='ArrowRight'?1:all.length-1))%all.length];n.focus();show(n.dataset.id)};tabs.append(b)});
+function mark(n,on){const s=current;if(!s)return;const it=s.items.find(x=>x.n===n);list.querySelectorAll('li').forEach(li=>li.classList.toggle('on',on&&Number(li.dataset.n)===n));if(on&&it){hl.style.display='block';hl.style.left=it.box[0]+'%';hl.style.top=it.box[1]+'%';hl.style.width=it.box[2]+'%';hl.style.height=it.box[3]+'%'}else hl.style.display='none'}
+function show(id){const s=SCENES.find(x=>x.id===id)||SCENES[0];current=s;
+ tabs.querySelectorAll('button').forEach(b=>{const on=b.dataset.id===s.id;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});
+ stage.classList.toggle('today',s.group==='today');stage.setAttribute('role','tabpanel');stage.setAttribute('aria-labelledby','tab-'+s.id);
+ img.src=s.img;shot.style.maxWidth=s.w*s.zoom+'px';img.alt=s.title;document.getElementById('cap').innerHTML='<b>'+s.title+'</b>';document.getElementById('size').textContent=s.size;
+ document.getElementById('kind').textContent=s.group==='today'?'BUILD 239 TODAY':'TARGET';document.getElementById('title').textContent=s.title;
+ shot.querySelectorAll('.marker').forEach(m=>m.remove());hl.style.display='none';
+ s.items.filter(it=>it.x!=null).forEach(it=>{const m=document.createElement('button');m.type='button';m.className='marker';m.textContent=it.n;m.style.left=it.x+'%';m.style.top=it.y+'%';m.setAttribute('aria-label',it.n+'. '+it.head);m.onmouseenter=m.onfocus=()=>mark(it.n,true);m.onmouseleave=m.onblur=()=>mark(it.n,false);shot.append(m)});
+ list.innerHTML=s.items.map(it=>'<li data-n="'+it.n+'" tabindex="0"><span class="n">'+it.n+'</span><span><b>'+it.head+'</b><span>'+it.text+'</span></span></li>').join('');
+ list.querySelectorAll('li').forEach(li=>{const n=Number(li.dataset.n);li.onmouseenter=li.onfocus=()=>mark(n,true);li.onmouseleave=li.onblur=()=>mark(n,false)});
+ try{history.replaceState(null,'','#'+s.id)}catch(e){}}
+show((location.hash||'').slice(1));
+</script>
+</body>
+</html>
