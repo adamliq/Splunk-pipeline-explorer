@@ -5,6 +5,8 @@
 site and the app in step ([`site-and-app-handoff.md`](site-and-app-handoff.md)).
 **Applied:** on the branch `claude/build-page-layout-bl6jk1`. It is **not merged to `main`** until a merge is asked
 for. `index.html` is unchanged: this is a change to the app alone.
+**Since:** version 1.240.2 adds a Back to Splunk button to the Explorer's header, from the app's script, with
+`index.html` still unchanged: [`splunk-app-back-button-handoff.md`](splunk-app-back-button-handoff.md).
 
 **The request:** "Make the Splunk app version as full screen".
 
@@ -13,7 +15,7 @@ for. `index.html` is unchanged: this is a change to the app alone.
   fills the window, edge to edge. The app's other pages, such as Search, keep Splunk's bar and the app's menu. To go
   back to Splunk, use the browser's Back button.
 - **Version 1.240.1, build 24001:** `APP_REVISION` is 1. The package,
-  [`splunk-app/dist/splunk_pipeline_explorer-1.240.1.tgz`](../splunk-app/dist/splunk_pipeline_explorer-1.240.1.tgz),
+  `splunk-app/dist/splunk_pipeline_explorer-1.240.1.tgz` (since replaced by 1.240.2's),
   replaces 1.240.0's. 13 files, 1,197,863 bytes, SHA-256
   `ce0ab1872f952d20b0f8294b252e54fbc99790fe792c4a27626b27a9d2a11d83`.
 - **The checks** in [`tools/splunk-app-check.js`](../tools/splunk-app-check.js) test full screen. There are still 19.
@@ -136,5 +138,5 @@ The push of this change (`7fe8766`) ran the workflow,
 
 - **Splunk Cloud Platform:** not installed in a Cloud stack. AppInspect's Splunk Cloud checks pass.
 - **Other Splunk versions:** only 10.6.2.5 was tested.
-- **A way back inside the window:** none, by design of this change (see "Getting back to Splunk"). A link to Splunk in
-  the frame would need a change to `index.html`, and would show on the site too.
+- **A way back inside the window:** none in this version (see "Getting back to Splunk"). This said a link to Splunk in
+  the frame would need a change to `index.html`. It doesn't: 1.240.2's script adds one to the page it frames.

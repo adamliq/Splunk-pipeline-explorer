@@ -1,6 +1,7 @@
 # The site (index.html, which GitHub Pages serves from main) and the Splunk app made from it, checked together on
 # every push and pull request that touches either: the app's package is the one index.html makes, it passes
-# AppInspect's Splunk Cloud checks, and the page works offline.
+# AppInspect's Splunk Cloud checks, the page works offline, and the app's script still frames the page and puts Back to
+# Splunk in its header.
 name: Site and Splunk app
 
 on:
@@ -10,6 +11,7 @@ on:
       - splunk-app/**
       - tools/build-splunk-app.py
       - tools/offline-check.js
+      - tools/splunk-app-frame-check.js
       - .github/workflows/site-and-app.yml
   pull_request:
     paths:
@@ -17,6 +19,7 @@ on:
       - splunk-app/**
       - tools/build-splunk-app.py
       - tools/offline-check.js
+      - tools/splunk-app-frame-check.js
       - .github/workflows/site-and-app.yml
   workflow_dispatch:
 
@@ -80,3 +83,6 @@ jobs:
 
       - name: Every view, OV tab and export, with no network
         run: node tools/offline-check.js index.html - "$RUNNER_TEMP/downloads"
+
+      - name: The Splunk app's frame and Back to Splunk, in a stand-in for Splunk Web
+        run: node tools/splunk-app-frame-check.js

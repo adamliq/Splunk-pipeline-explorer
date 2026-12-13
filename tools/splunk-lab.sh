@@ -49,4 +49,11 @@ if ! splunk list user -auth "admin:$SPLUNK_PASSWORD" | grep -q "^username:[[:spa
 fi
 echo "Restarting Splunk"
 splunk restart >/dev/null
+# Splunk Web answers before the KV store is ready, and until it is, Splunk's own pages log 503s for their KV store
+# requests (the home page's cards, recently viewed): wait for it.
+echo "Waiting for the KV store"
+for _ in $(seq 1 60); do
+  splunk show kvstore-status -auth "admin:$SPLUNK_PASSWORD" 2>/dev/null | grep -m1 -E '^\s*status\s*:' | grep -q ready && break
+  sleep 5
+done
 echo "$(splunk version | tail -1) is at http://127.0.0.1:8000 with the app installed: admin and $USER_NAME."

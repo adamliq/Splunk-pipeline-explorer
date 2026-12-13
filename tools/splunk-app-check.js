@@ -1,7 +1,8 @@
 // The Splunk app, checked in Splunk Web as people use it: Splunk's app list and the app's icon, the Explorer full
 // screen (every view and OV tab, the Builder, an export, browser storage, the window filled at three sizes), the app's
-// menu on its other pages, the panel without the app's script, and a user without admin rights. Run it against a Splunk Web with the
-// app installed and restarted, such as tools/splunk-lab.sh makes.
+// menu on its other pages, Back to Splunk, the panel without the app's script, and a user without admin rights. Run it
+// against a Splunk Web with the app installed and restarted, such as tools/splunk-lab.sh makes.
+// tools/splunk-app-frame-check.js checks the app's script and button in more views and sizes, without Splunk.
 //
 //   SPLUNK_PASSWORD=<admin password> SPLUNK_USER_PASSWORD=<test user password> node tools/splunk-app-check.js [shots dir]
 //
@@ -21,8 +22,8 @@ let pass=0,fail=0;const ok=(name,good,seen)=>{good?pass++:fail++;console.log(`${
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 // Every frame records its own errors, from its first script on.
 const RECORD=()=>{window.__peErrs=[];addEventListener('error',e=>window.__peErrs.push(String(e.message||e)));addEventListener('unhandledrejection',e=>window.__peErrs.push('rejection: '+String(e.reason&&e.reason.message||e.reason)))};
-async function session(b,user,pw,size=[1440,900]){const ctx=await b.newContext({viewport:{width:size[0],height:size[1]},acceptDownloads:true});await ctx.addInitScript(RECORD);
- const p=await ctx.newPage();await p.goto(`${BASE}/${L}/account/login`,{waitUntil:'domcontentloaded'});await p.fill('#username',user);await p.fill('#password',pw);
+async function session(b,user,pw,size=[1440,900],returnTo=''){const ctx=await b.newContext({viewport:{width:size[0],height:size[1]},acceptDownloads:true});await ctx.addInitScript(RECORD);
+ const p=await ctx.newPage();await p.goto(`${BASE}/${L}/account/login`+(returnTo?'?return_to='+encodeURIComponent(returnTo):''),{waitUntil:'domcontentloaded'});await p.fill('#username',user);await p.fill('#password',pw);
  await Promise.all([p.waitForNavigation({timeout:30000}).catch(()=>{}),p.click('input[type=submit],button[type=submit]')]);await p.waitForTimeout(2000);return {ctx,p}}
 const watch=p=>{const out=[];p.on('console',m=>{if(m.type()==='error')out.push(m.text().slice(0,200))});p.on('pageerror',e=>out.push('page: '+e.message.slice(0,200)));return out};
 const explorerFrame=async p=>{for(let i=0;i<100;i++){const f=p.frames().find(f=>/\/explorer\.html/.test(f.url()));if(f){try{await f.waitForFunction(()=>typeof switchView==='function'&&document.readyState==='complete',null,{timeout:30000});return f}catch{}}await p.waitForTimeout(200)}return null};
@@ -96,8 +97,19 @@ const fits=r=>!!r&&r.top===0&&r.left===0&&Math.abs(r.bottom-r.h)<=1&&Math.abs(r.
  ok('Open in a new tab opens the page on its own, in a new tab',!!tabDoc&&tabDoc.url===`/${L}/static/app/${APP}/explorer.html?v=${VERSION}`&&tabDoc.title.includes(`Build ${BUILD}`)&&!!newTab&&newTab.target==='_blank',{tabDoc,newTab});
  await p.goto(`${BASE}/${L}/app/${APP}/search`,{waitUntil:'domcontentloaded'});await p.waitForTimeout(4000);
  await Promise.all([p.waitForNavigation({timeout:30000}).catch(()=>{}),p.locator('[data-test="nav-panel"] a[href$="/explorer"]').first().click().catch(()=>{})]);
- await explorerFrame(p);await p.waitForTimeout(3000);const fromMenu=await fitOf(p);
+ f=await explorerFrame(p);await p.waitForTimeout(3000);const fromMenu=await fitOf(p);
  ok('The menu\'s Explorer opens it full screen',new RegExp(`/app/${APP}/explorer$`).test(new URL(p.url()).pathname)&&fits(fromMenu),{url:p.url(),fromMenu});
+ // ---- Back to Splunk: back to the page the Explorer was opened from, or else Splunk's home.
+ const backOf=f=>f.evaluate(()=>{const a=document.getElementById('pe_back'),h=document.querySelector('.shell>header');
+  return a&&{first:!!h&&h.firstElementChild===a,name:a.getAttribute('aria-label'),label:a.innerText.trim(),href:a.href,target:a.target}});
+ const takeBack=async(page,f)=>{await Promise.all([page.waitForNavigation({timeout:30000}).catch(()=>{}),f.click('#pe_back').catch(()=>{})]);await page.waitForTimeout(3500);
+  return page.evaluate(()=>({path:location.pathname,splunkBar:[...document.querySelectorAll('[data-view="views/shared/splunkbar/Master"]')].some(e=>e.checkVisibility()),frame:!!document.getElementById('pe_frame')}))};
+ const fromSearch=f&&await backOf(f),afterSearch=f&&await takeBack(p,f);
+ ok('Back to Splunk, first in the Explorer\'s header, returns to the page it was opened from: the app\'s Search page',!!fromSearch&&fromSearch.first&&fromSearch.name==='Back to Splunk'&&
+  fromSearch.label==='Back to Splunk'&&fromSearch.target==='_parent'&&afterSearch.path===`/${L}/app/${APP}/search`&&afterSearch.splunkBar&&!afterSearch.frame,{fromSearch,afterSearch});
+ {const q=await ctx.newPage();await q.goto(`${BASE}/${L}/app/${APP}/explorer`,{waitUntil:'domcontentloaded'});const g=await explorerFrame(q);await q.waitForTimeout(1500);
+  const direct=g&&await backOf(g),afterDirect=g&&await takeBack(q,g);await q.close();
+  ok('Opened in a new tab, with nothing before it, Back to Splunk goes to Splunk\'s home',!!direct&&new URL(direct.href).pathname===`/${L}/app/launcher/home`&&afterDirect.path===`/${L}/app/launcher/home`&&afterDirect.splunkBar,{direct,afterDirect})}
  // ---- Other window sizes, and a resize.
  const sizes={};for(const [w,h] of [[1280,720],[1920,1080]]){await p.setViewportSize({width:w,height:h});await openApp(p);sizes[`${w}x${h}`]=await fitOf(p)}
  await p.screenshot({path:path.join(SHOTS,'app-1920.png')});
@@ -110,9 +122,14 @@ const fits=r=>!!r&&r.top===0&&r.left===0&&Math.abs(r.bottom-r.h)<=1&&Math.abs(r.
  await ctx.close();
  // ---- With the app's script blocked, the panel still offers the page.
  {const {ctx,p}=await session(b,'admin',ADMIN_PW);await p.route('**/explorer.js',r=>r.abort());await p.goto(`${BASE}/${L}/app/${APP}/explorer`,{waitUntil:'domcontentloaded'});await p.waitForTimeout(9000);
-  const r=await p.evaluate(()=>{const a=document.querySelector('.pe-fallback a');return {frame:!!document.getElementById('pe_frame'),text:document.querySelector('.pe-fallback')?.textContent.trim(),href:a&&a.href,target:a&&a.target}});
+  const r=await p.evaluate(()=>{const a=document.querySelector('.pe-fallback a'),back=document.querySelector('.pe-fallback a[href$="launcher/home"]');
+   return {frame:!!document.getElementById('pe_frame'),text:document.querySelector('.pe-fallback')?.textContent.trim(),href:a&&a.href,target:a&&a.target,back:back&&back.href}});
   await p.screenshot({path:path.join(SHOTS,'fallback.png')});
-  ok('Without the app\'s script, the panel says so and links to the page',!r.frame&&!!r.href&&r.href===`${BASE}/${L}/static/app/${APP}/explorer.html?v=${VERSION}`&&r.target==='_blank',r);await ctx.close()}
+  ok('Without the app\'s script, the panel says so, and links to the page and back to Splunk',!r.frame&&!!r.href&&r.href===`${BASE}/${L}/static/app/${APP}/explorer.html?v=${VERSION}`&&r.target==='_blank'&&r.back===`${BASE}/${L}/app/launcher/home`,r);await ctx.close()}
+ // ---- Signing in on the way to the Explorer: Back to Splunk goes to Splunk's home, not round to the Explorer again.
+ {const {ctx,p}=await session(b,'admin',ADMIN_PW,[1440,900],`/${L}/app/${APP}/explorer`);const f=await explorerFrame(p);await p.waitForTimeout(1500);
+  const at=p.url(),after=f&&await takeBack(p,f);await p.waitForTimeout(2000);const end=new URL(p.url()).pathname;
+  ok('Straight after signing in on the way to the Explorer, Back to Splunk goes to Splunk\'s home, not round to the Explorer again',/\/explorer$/.test(new URL(at).pathname)&&!!after&&end===`/${L}/app/launcher/home`&&after.splunkBar,{at,after,end});await ctx.close()}
  // ---- A user without admin rights.
  {const {ctx,p}=await session(b,TEST_USER,TEST_PW);const e=watch(p);const f=await openApp(p);
   const r=f&&await f.evaluate(()=>({title:document.title,views:document.querySelectorAll('[data-view]').length}));await p.screenshot({path:path.join(SHOTS,'user.png')});

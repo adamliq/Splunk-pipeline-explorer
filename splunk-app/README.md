@@ -1,6 +1,6 @@
 # The Explorer as a Splunk app
 
-- **Install:** [`dist/splunk_pipeline_explorer-1.240.1.tgz`](dist/splunk_pipeline_explorer-1.240.1.tgz). In Splunk Web, go to
+- **Install:** [`dist/splunk_pipeline_explorer-1.240.2.tgz`](dist/splunk_pipeline_explorer-1.240.2.tgz). In Splunk Web, go to
   **Apps > Manage Apps > Install app from file**, upload it, then restart Splunk. Splunk shows a placeholder for
   the app's icon until it restarts.
 - **What it is:** [`splunk_pipeline_explorer/`](splunk_pipeline_explorer/) is the app's source. Its
@@ -10,8 +10,10 @@
   It stamps the version (`1.<page build>.<app revision>`) in the app's files and writes the package to `dist/`.
   `--check` says whether the package in `dist/` is the one the current page makes.
 - **Kept in step with the site:** [`CLAUDE.md`](../CLAUDE.md) has the rules. Every push runs
-  [`.github/workflows/site-and-app.yml`](../.github/workflows/site-and-app.yml). To test the app in Splunk, run
-  `tools/splunk-lab.sh` then `tools/splunk-app-check.js`.
+  [`.github/workflows/site-and-app.yml`](../.github/workflows/site-and-app.yml), with `tools/splunk-app-frame-check.js`,
+  which runs the app's script on the page without Splunk. To test the app in Splunk, run `tools/splunk-lab.sh` then
+  `tools/splunk-app-check.js`.
 - **How it was made and checked:** [`docs/splunk-app-handoff.md`](../docs/splunk-app-handoff.md),
-  [`docs/site-and-app-handoff.md`](../docs/site-and-app-handoff.md), and for 1.240.1, which opens the Explorer full
-  screen, [`docs/splunk-app-full-screen-handoff.md`](../docs/splunk-app-full-screen-handoff.md).
+  [`docs/site-and-app-handoff.md`](../docs/site-and-app-handoff.md), for 1.240.1, which opens the Explorer full screen,
+  [`docs/splunk-app-full-screen-handoff.md`](../docs/splunk-app-full-screen-handoff.md), and for 1.240.2, which adds
+  Back to Splunk, [`docs/splunk-app-back-button-handoff.md`](../docs/splunk-app-back-button-handoff.md).

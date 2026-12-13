@@ -26,12 +26,16 @@ because browsers and Splunk Web keep an app's files by its version and build.
 
 - **Every push** that touches either runs `.github/workflows/site-and-app.yml`. It checks that the package is the one
   `index.html` makes, runs AppInspect's Splunk Cloud checks on the package (no failures or errors), and runs
-  `tools/offline-check.js` on the page.
+  `tools/offline-check.js` and `tools/splunk-app-frame-check.js` on the page.
 - **The page:** each build's own checks, as its handoff lists them, and `node tools/offline-check.js index.html -`
   (22 checks).
+- **The page in the app:** `node tools/splunk-app-frame-check.js` (16 checks) runs the app's script on the page in a
+  stand-in for Splunk Web. The app adds a Back to Splunk button to the page's header (`.shell>header`), and in the
+  Builder and OV moves the view tabs (`.shell>.toolbar`) to make room. So a page build that changes the header must
+  pass it.
 - **The app in Splunk:** after a change to the app itself, or for a new Splunk version, test it in Splunk.
   `tools/splunk-lab.sh` starts Splunk Enterprise in Docker with the package installed. Then
-  `node tools/splunk-app-check.js` runs 19 checks in Splunk Web. Both read `SPLUNK_PASSWORD` and `SPLUNK_USER_PASSWORD`
+  `node tools/splunk-app-check.js` runs 22 checks in Splunk Web. Both read `SPLUNK_PASSWORD` and `SPLUNK_USER_PASSWORD`
   from the environment: never commit them.
 - AppInspect warns twice about the page, as expected: example private addresses, and Mako's parser failing on its
   JavaScript. `docs/splunk-app-handoff.md` explains both.
@@ -43,5 +47,7 @@ because browsers and Splunk Web keep an app's files by its version and build.
   script makes the frame. It has no Mako templates and no HTML dashboards, which AppInspect's Splunk Cloud checks
   reject. `docs/splunk-app-handoff.md` says why.
 - `splunk-app/splunk_pipeline_explorer/` holds no `explorer.html`: the build adds `index.html` as it packages.
+- Back to Splunk is the app's alone: `explorer.js` adds it to the page in the frame. Keep it out of `index.html`, so the
+  site doesn't show it.
 - Splunk-licensed add-ons used in checks, such as the Fortinet FortiGate add-on, stay out of the repository.
 - `offline/` keeps a named copy of an older build (Build 234): refresh it only when asked.

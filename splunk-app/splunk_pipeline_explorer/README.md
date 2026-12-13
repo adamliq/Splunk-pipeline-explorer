@@ -1,6 +1,6 @@
 # Splunk Pipeline Explorer
 
-**Version:** 1.240.1 (the page's Build 240)
+**Version:** 1.240.2 (the page's Build 240)
 
 Follow data from source acquisition to searchable buckets. The Explorer shows Splunk's processing pipeline stage by
 stage, the components that run each stage and the ways each can fail. It also has a topology Builder, architecture
@@ -11,8 +11,9 @@ views (OV, SV, CV and the rest), and guides to operate, diagnose and test a depl
 - The Splunk Pipeline Explorer page, `appserver/static/explorer.html`, is the same file as the project's `index.html`,
   byte for byte.
 - The app's one view, **Explorer**, shows that page full screen: it hides Splunk's bar and the app's menu, and the
-  page fills the window. To go back to Splunk, use the browser's Back button. The app's menu, on its other pages such
-  as Search, has **Explorer**, **Open in a new tab** (the page on its own) and **Search**.
+  page fills the window. **Back to Splunk**, first in the page's header, leaves it. The app adds that button to the
+  page as it shows it, so the page itself is unchanged and the button appears only in Splunk. The app's menu, on its
+  other pages such as Search, has **Explorer**, **Open in a new tab** (the page on its own) and **Search**.
 - It runs entirely in the browser. It reads no Splunk data and runs no searches. It sends nothing to Splunk or
   anywhere else. It has no inputs, saved searches, lookups, KV store collections, scripts or setup. Links to Splunk's
   documentation open in a new tab.
@@ -50,8 +51,12 @@ an admin can open `/en-US/_bump` in Splunk Web and press **Bump version**.
 ## Use
 
 Open **Splunk Pipeline Explorer** from Splunk's app list. The Explorer opens full screen, on its Flow view. Its own menu
-switches between Flow, Matrix, Config, Builder, OV, Operate, Diagnose, Failure Lab and Changes. The browser's Back
-button returns to the Splunk page you came from.
+switches between Flow, Matrix, Config, Builder, OV, Operate, Diagnose, Failure Lab and Changes.
+
+**Back to Splunk**, at the left of the Explorer's header, returns to the Splunk page you opened the Explorer from, such
+as the app list. If there is none, because you opened it from a bookmark or a typed address, it goes to Splunk's home.
+Where the header is short of room, the button reads "Splunk", or shows just its arrow. The browser's Back button works
+too.
 
 ## Files
 
@@ -60,9 +65,10 @@ button returns to the Splunk page you came from.
   and the app's menu (`hideChrome`), and its own title, Edit and Export (`hideTitle`, `hideEdit`, `hideExport`).
 - `default/data/ui/nav/default.xml`: the app's menu (Explorer, Open in a new tab, Search).
 - `appserver/static/explorer.html`: the page.
-- `appserver/static/explorer.js`: makes the page's frame and fits it to the window. Splunk removes iframes from a
-  dashboard's own HTML, so the app's script adds it. It imports nothing.
-- `appserver/static/explorer.css`: lets the frame fill the window.
+- `appserver/static/explorer.js`: makes the page's frame, fits it to the window, and adds Back to Splunk to the page's
+  header. Splunk removes iframes from a dashboard's own HTML, so the app's script adds the frame. It imports nothing.
+- `appserver/static/explorer.css`: lets the frame fill the window. If the page ever has no header to hold Back to Splunk,
+  the button goes over the frame, at the window's bottom left, styled here.
 - `metadata/default.meta`: everyone reads, admins write, the views stay in this app.
 - `static/`: the app's icons.
 
