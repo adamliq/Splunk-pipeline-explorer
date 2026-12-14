@@ -18,7 +18,7 @@ cd "$(dirname "$0")/.."
 NAME=${SPLUNK_LAB_NAME:-pe-lab}
 IMAGE=${SPLUNK_IMAGE:-splunk/splunk:latest}
 USER_NAME=${SPLUNK_TEST_USER:-peuser}
-PKG=${1:-$(find splunk-app/dist -maxdepth 1 -name 'splunk_pipeline_explorer-*.tgz' | sort -V | tail -1)}
+PKG=${1:-$(find splunk-app/dist -maxdepth 1 -name 'splunk_pipeline_explorer-*.spl' | sort -V | tail -1)}
 [ -f "$PKG" ] || { echo "no package: $PKG" >&2; exit 1; }
 
 if ! docker ps -a --format '{{.Names}}' | grep -qx "$NAME"; then

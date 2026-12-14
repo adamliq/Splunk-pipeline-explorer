@@ -5,7 +5,8 @@ One page, two products, kept in step:
 - **The site:** `index.html`, one self-contained file. It loads nothing from elsewhere and works offline. GitHub Pages
   serves `main` at https://adamliq.github.io/Splunk-pipeline-explorer/, so `main` is the live site.
 - **The Splunk app:** `splunk-app/splunk_pipeline_explorer/` is its source, and
-  `splunk-app/dist/splunk_pipeline_explorer-<version>.tgz` its package, which the site serves too. The app's page is
+  `splunk-app/dist/splunk_pipeline_explorer-<version>.spl` its package, with the same bytes as a `.tgz` beside it, which the
+  site serves too. The app's page is
   `index.html`, byte for byte, framed in a Splunk dashboard.
 
 ## A change to the page is a change to the app

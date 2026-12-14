@@ -5,7 +5,7 @@
     <panel id="pe_panel">
       <html>
         <div id="pe_slot" class="pe-slot">
-          <p class="pe-fallback">The Explorer opens here. If it doesn't, <a href="../../static/app/splunk_pipeline_explorer/explorer.html?v=1.243.0" target="_blank">open it in a new tab</a>, or go <a href="../launcher/home">back to Splunk</a>.</p>
+          <p class="pe-fallback">The Explorer opens here. If it doesn't, <a href="../../static/app/splunk_pipeline_explorer/explorer.html?v=1.243.1" target="_blank">open it in a new tab</a>, or go <a href="../launcher/home">back to Splunk</a>.</p>
         </div>
       </html>
     </panel>

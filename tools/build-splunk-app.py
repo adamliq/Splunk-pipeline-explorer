@@ -12,11 +12,13 @@ browsers to keep an app's static files for a year.
 
 The package is splunk-app/dist/splunk_pipeline_explorer-<version>.tgz, one folder named for the app, files 644 and
 folders 755, owned by root, dated by the page's build date, in name order: the same page and app make the same bytes.
+Beside it is splunk_pipeline_explorer-<version>.spl, the same bytes under Splunk's own name for an app package (a .spl
+is a gzipped tar), for Splunk Web's Install app from file and Splunkbase, which ask for one.
 """
 import datetime, gzip, hashlib, io, os, re, sys, tarfile
 
 APP = 'splunk_pipeline_explorer'
-APP_REVISION = 0
+APP_REVISION = 1
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'splunk-app', APP)
 DIST = os.path.join(ROOT, 'splunk-app', 'dist')
@@ -48,7 +50,7 @@ NAMED = (os.path.join(ROOT, 'splunk-app', 'README.md'),)
 
 
 def name_package(text, version):
-    return re.sub(APP + r'-[0-9.]+(?=\.tgz)', APP + '-' + version, text)
+    return re.sub(APP + r'-[0-9.]+(?=\.(?:tgz|spl)\b)', APP + '-' + version, text)
 
 
 def app_files(page_bytes, version, build):
@@ -98,11 +100,12 @@ def main():
     data = package(files, date)
     name = f'{APP}-{version}.tgz'
     target = os.path.join(DIST, name)
+    spl = target[:-len('.tgz')] + '.spl'
     if check:
-        ok = os.path.exists(target) and open(target, 'rb').read() == data
+        ok = all(os.path.exists(t) and open(t, 'rb').read() == data for t in (target, spl))
         stale = [rel for rel in STAMPED if open(os.path.join(SRC, rel), encoding='utf-8').read() != stamp(open(os.path.join(SRC, rel), encoding='utf-8').read(), version, app_build)]
         stale += [os.path.relpath(p, ROOT) for p in NAMED if open(p, encoding='utf-8').read() != name_package(open(p, encoding='utf-8').read(), version)]
-        print(f'{name}: ' + ('the same as this page and app make' if ok else 'missing or different: run tools/build-splunk-app.py'))
+        print(f'{name} and its .spl: ' + ('the same as this page and app make' if ok else 'missing or different: run tools/build-splunk-app.py'))
         if stale:
             print('not stamped with', version + ':', ', '.join(stale))
         sys.exit(0 if ok and not stale else 1)
@@ -127,9 +130,10 @@ def main():
     data = package(files, date)
     os.makedirs(DIST, exist_ok=True)
     for old in os.listdir(DIST):
-        if old.startswith(APP + '-') and old.endswith('.tgz') and old != name:
+        if old.startswith(APP + '-') and old.endswith(('.tgz', '.spl')) and old not in (name, os.path.basename(spl)):
             os.remove(os.path.join(DIST, old))
     open(target, 'wb').write(data)
+    open(spl, 'wb').write(data)
     # Read it back: one folder, the page as index.html has it, the version stamped.
     with tarfile.open(target, 'r:gz') as tar:
         members = tar.getmembers()
@@ -138,7 +142,7 @@ def main():
         conf = tar.extractfile(APP + '/default/app.conf').read().decode('utf-8')
         assert f'version = {version}' in conf and f'build = {app_build}' in conf, 'app.conf not stamped'
     print(f'{os.path.relpath(target, ROOT)}: Build {build} of {date} as version {version}, build {app_build}; '
-          f'{len(files)} files, {len(data):,} bytes, sha256 {hashlib.sha256(data).hexdigest()}')
+          f'{len(files)} files, {len(data):,} bytes, sha256 {hashlib.sha256(data).hexdigest()}; the same bytes as {os.path.relpath(spl, ROOT)}')
 
 
 if __name__ == '__main__':

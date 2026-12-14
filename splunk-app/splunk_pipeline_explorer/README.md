@@ -1,6 +1,6 @@
 # Splunk Pipeline Explorer
 
-**Version:** 1.243.0 (the page's Build 243)
+**Version:** 1.243.1 (the page's Build 243)
 
 Follow data from source acquisition to searchable buckets. The Explorer shows Splunk's processing pipeline stage by
 stage, the components that run each stage and the ways each can fail. It also has a topology Builder, architecture
@@ -32,9 +32,9 @@ views (OV, SV, CV and the rest), and guides to operate, diagnose and test a depl
 
 ## Install
 
-- **Splunk Web:** **Apps > Manage Apps > Install app from file**, choose `splunk_pipeline_explorer-<version>.tgz`, and
+- **Splunk Web:** **Apps > Manage Apps > Install app from file**, choose `splunk_pipeline_explorer-<version>.spl` (or the same package as `.tgz`), and
   **Upload**. Then restart Splunk: until it restarts, Splunk shows a placeholder in place of the app's icon.
-- **Command line:** `$SPLUNK_HOME/bin/splunk install app splunk_pipeline_explorer-<version>.tgz`, then
+- **Command line:** `$SPLUNK_HOME/bin/splunk install app splunk_pipeline_explorer-<version>.spl`, then
   `$SPLUNK_HOME/bin/splunk restart`.
 - **Splunk Cloud Platform:** upload it as a private app. It passes AppInspect's Splunk Cloud checks.
 

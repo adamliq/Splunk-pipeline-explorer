@@ -46,7 +46,7 @@ jobs:
 
       - name: AppInspect, Splunk Cloud checks (no failures or errors)
         run: |
-          pkg=$(ls splunk-app/dist/splunk_pipeline_explorer-*.tgz)
+          pkg=$(ls splunk-app/dist/splunk_pipeline_explorer-*.spl)
           "$RUNNER_TEMP/appinspect/bin/splunk-appinspect" inspect "$pkg" --mode precert --included-tags cloud \
             --data-format json --output-file "$RUNNER_TEMP/appinspect.json"
           python3 -I - "$RUNNER_TEMP/appinspect.json" <<'EOF'

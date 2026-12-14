@@ -9,7 +9,7 @@
   'use strict';
   // tools/build-splunk-app.py stamps the version here, as in the view and nav: Splunk Web tells browsers to keep an
   // app's static files for a year, so each version of the page has its own address.
-  var PAGE = 'explorer.html?v=1.243.0';
+  var PAGE = 'explorer.html?v=1.243.1';
   var APP = 'splunk_pipeline_explorer';
   var SVG = 'http://www.w3.org/2000/svg';
 
