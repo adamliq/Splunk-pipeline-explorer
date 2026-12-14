@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Focus in sight</title>
+<style>
+/* Builder look: dark, the canvas palette. */
+:root{--page:#070f17;--panel:#0c1823;--panel-2:#102131;--ink:#e4eef4;--ink-2:#b4c6d2;--muted:#8aa0b0;--rule:#24465a;--accent:#57c7e8;--accent-ink:#04121a;--today:#ff8d8d;--target:#8fe0b8;
+ --font:system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,"SFMono-Regular",Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 14px/1.5 var(--font)}
+.wrap{max-width:1500px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:3px 10px;font:600 11px/1.4 var(--mono);letter-spacing:.06em;color:var(--accent)}
+h1{margin:10px 0 6px;font:700 24px/1.2 var(--font);text-wrap:balance}
+.lede{margin:0;max-width:92ch;color:var(--ink-2)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 14px;align-items:center}
+.tabs .sep{width:1px;align-self:stretch;background:var(--rule);margin:0 6px}
+.tabs button{font:600 12.5px/1 var(--font);padding:9px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);color:var(--ink-2);cursor:pointer}
+.tabs button[data-group="today"]{border-style:dashed}
+.tabs button[aria-selected="true"]{border-color:var(--accent);color:var(--ink);background:var(--panel-2);box-shadow:inset 0 -3px 0 var(--accent)}
+.tabs button[data-group="today"][aria-selected="true"]{border-color:var(--today);box-shadow:inset 0 -3px 0 var(--today)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+figure{margin:0;min-width:0}
+.shot{position:relative;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:#04090e}
+.shot img{display:block;width:100%;height:auto}
+.marker{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--accent-ink);background:var(--accent);color:var(--accent-ink);font:800 13px/24px var(--font);text-align:center;box-shadow:0 0 0 3px rgba(87,199,232,.35),0 2px 8px rgba(0,0,0,.6);cursor:pointer;padding:0}
+.today .marker{background:var(--today);box-shadow:0 0 0 3px rgba(255,141,141,.35),0 2px 8px rgba(0,0,0,.6)}
+.marker:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hl{position:absolute;border:2px dashed var(--accent);border-radius:8px;background:rgba(87,199,232,.08);pointer-events:none;display:none}
+.today .hl{border-color:var(--today);background:rgba(255,141,141,.08)}
+figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;margin-top:8px;color:var(--muted);font-size:12.5px}
+figcaption b{color:var(--ink)}
+.notes{border:1px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px}
+.notes h2{margin:0 0 4px;font:700 15px/1.3 var(--font)}
+.notes .kind{font:600 11px var(--mono);letter-spacing:.06em;color:var(--target)}
+.today .notes .kind{color:var(--today)}
+.notes ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.notes li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:8px;border-radius:8px;border:1px solid transparent;cursor:default}
+.notes li.on{border-color:var(--rule);background:var(--panel-2)}
+.notes li .n{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:800 12px/24px var(--font);text-align:center}
+.today .notes li .n{background:var(--today)}
+.notes li b{display:block;font-weight:650;margin-bottom:2px}
+.notes li span{color:var(--ink-2);font-size:13px}
+.panel{margin-top:18px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px 16px}
+.panel h2{margin:0 0 8px;font:700 15px/1.3 var(--font)}
+.rules dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:0}
+.rules dt{color:var(--accent);font:600 12.5px/1.5 var(--mono)}
+.rules dd{margin:0;color:var(--ink-2)}
+.map{overflow-x:auto}
+.map table{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}
+.map th,.map td{text-align:left;vertical-align:top;padding:7px 10px;border-top:1px solid var(--rule)}
+.map th{color:var(--muted);font:600 11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;border-top:0}
+.map td:first-child{color:var(--ink);white-space:nowrap}
+.map td{color:var(--ink-2)}
+.map b{color:var(--ink);font-weight:600}
+.foot{margin-top:14px;color:var(--muted);font-size:12px}
+.foot code{font-family:var(--mono);color:var(--ink-2)}
+@media (max-width:1100px){.stage{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){h1{font-size:20px}.marker{width:22px;height:22px;font:800 11px/18px var(--font)}.rules dl{grid-template-columns:minmax(0,1fr)}.rules dt{margin-top:6px}}
+.map td code,.rules dd code{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.swatch{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.notes{min-width:0;overflow-wrap:anywhere}
+.panel p{margin:0 0 10px;color:var(--ink-2);font-size:13px}
+.panel a{color:inherit}
+.panel td:first-child{white-space:nowrap}
+.marker{width:auto;min-width:22px;padding:0 5px;border-radius:11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <span class="pill">MOCKUP · BUILD 243 TARGET · BUILD 242 + PROTOTYPE · APP 1.243.0</span>
+ <h1>Focus in sight, wherever it lands</h1>
+ <p class="lede">Keyboard focus followed Tab by Tab, forward and back, in every view, Operate page and OV page and in the Builder, at four window sizes; every state again in short windows; and the Builder in high contrast, less motion, wider text spacing and with storage off. On Build 242 the control with focus was hidden 632 times in 264 runs: under the toolbar, Matrix’s column heads or Config’s file heads after Shift+Tab, half out of the view tabs’ row on a phone, under a Builder menu left open, and under the Builder’s drawer, which in a narrow window fills the canvas; and in the Builder’s narrow column, review markers lay under cards. With a component selected, the Builder never rested. Build 243 fixes them; the same checks, run again on it, find nothing.</p>
+ <div class="tabs" role="tablist" aria-label="Scenes" id="tabs"></div>
+ <div class="stage" id="stage">
+  <figure>
+   <div class="shot" id="shot"><img id="img" alt=""><div class="hl" id="hl"></div></div>
+   <figcaption><span id="cap"></span><span id="size"></span></figcaption>
+  </figure>
+  <aside class="notes" aria-live="polite"><span class="kind" id="kind"></span><h2 id="title"></h2><ol id="list"></ol></aside>
+ </div>
+ <section class="panel map">
+  <h2>Build 242 against the prototype</h2>
+  <table>
+   <thead><tr><th>#</th><th>Where</th><th>Build 242</th><th>With the prototype</th></tr></thead>
+   <tbody>
+    <tr><td>1</td><td>The toolbar, which sticks to the top of the window (not on a phone)</td><td>Shift+Tab put a control under it</td><td>The page keeps its height clear when it scrolls; Flow’s stages and Operate’s packs still stop where they did</td></tr>
+    <tr><td>2</td><td>Matrix’s follow bar and column heads, Config’s file heads, OV’s tabs and first columns</td><td>Shift+Tab put a control under them</td><td>What has focus is scrolled clear of anything stuck</td></tr>
+    <tr><td>3</td><td>A phone: the view tabs’ row</td><td>A tab with focus 6 px in view, the rest under the search button</td><td>Brought all into view</td></tr>
+    <tr><td>4</td><td>The Builder’s menus</td><td>Stayed open when Tab left them, over the toolbar and canvas</td><td>Close when focus leaves them</td></tr>
+    <tr><td>5</td><td>The Builder’s canvas: its drawer, edges, minimap and hint</td><td>Tab reached cards and markers out of sight under them</td><td>The canvas pans what has focus into view</td></tr>
+    <tr><td>6</td><td>The Builder’s canvas box</td><td>Tab to a card past its edge scrolled the box itself, and the drawer slid away with it; a card shown from Inventory could be out of reach</td><td>The box stays put; the diagram pans instead, and any card comes to the middle</td></tr>
+    <tr><td>7</td><td>The Builder 760 px wide or less, its drawer open</td><td>The drawer fills the canvas, and Tab went on to the cards under it</td><td>Tab passes the hidden diagram by until the drawer closes</td></tr>
+    <tr><td>8</td><td>The Builder’s column (760 px wide or less)</td><td>Link labels and their review markers under cards</td><td>Placed clear of the cards where they are drawn; a label with no clear place near its link is hidden, its text the link’s title</td></tr>
+    <tr><td>9</td><td>The Builder with a component selected</td><td>Its inspector redrew every frame, about 60 a second</td><td>At rest</td></tr>
+   </tbody>
+  </table>
+ </section>
+ <section class="panel rules">
+  <h2>Where the design comes from</h2>
+  <dl>
+   <dt>In sight</dt><dd>When a control has keyboard focus, nothing the page puts there hides it (Focus Not Obscured, Minimum). WCAG’s own technique for a header that sticks is to keep its height clear with scroll-padding (C43); what sticks inside a list or table is kept clear by scrolling what has focus, never by moving what sticks.</dd>
+   <dt>In its row</dt><dd>A control that has focus is shown whole where it fits, not left at the edge of the box it scrolls in.</dd>
+   <dt>The Builder</dt><dd>A menu that focus has left closes, as it does when a click lands elsewhere. The canvas pans what has focus into the part of it that shows, the least it can, as a page scrolls, so the picture keeps its place.</dd>
+   <dt>At rest</dt><dd>While nothing happens, the page draws nothing.</dd>
+  </dl>
+ </section>
+ <section class="panel rules">
+  <h2>Sources</h2>
+  <dl>
+   <dt>WCAG 2.2</dt><dd><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html">Focus Not Obscured (Minimum)</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-enhanced.html">Focus Not Obscured (Enhanced)</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html">Focus Visible</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html">Reflow</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html">Status Messages</a>; technique <a href="https://www.w3.org/WAI/WCAG22/Techniques/css/C43">C43, CSS scroll-padding to un-obscure content</a>.</dd>
+   <dt>CSS and DOM</dt><dd><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-padding-top">scroll-padding-top</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/position#sticky_positioning">position: sticky</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView">Element.scrollIntoView()</a>.</dd>
+   <dt>Tools</dt><dd><a href="https://github.com/dequelabs/axe-core">axe-core</a> 4.10; <a href="https://playwright.dev/docs/api/class-browser#browser-new-context">Playwright’s forcedColors and reducedMotion</a>, in Chromium.</dd>
+  </dl>
+ </section>
+ <p class="foot">Handoff: <code>docs/builder-handoff-ui-focus.md</code> · Prototype: a new script block and two in-place edits to Build 242, in <code>docs/mockups/ui-focus.diff</code>.</p>
+</div>
+<script>
+const SCENES=[{"id": "matrix-back", "img": "compare/ui-focus-matrix-back.png", "group": "target", "tab": "Matrix", "title": "Shift+Tab up Matrix’s rows", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Matrix; Shift+Tab back up eight rows", "measure": {}, "items": [{"n": 1, "head": "In sight", "text": "The row with focus sits below the toolbar, the follow bar and the column heads, which stick to the top.", "x": 3.96, "y": 25.11, "box": [1.87, 22.89, 97.0, 8.48]}, {"n": 2, "head": "What sticks", "text": "The toolbar, Matrix’s follow bar and the column heads stay at the top as the page scrolls; the page keeps clear of them.", "x": 3.96, "y": 11.39, "box": [1.87, 9.17, 96.25, 6.22]}]}, {"id": "config-heads", "img": "compare/ui-focus-config-heads.png", "group": "target", "tab": "Config", "title": "Shift+Tab up Config’s file list", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Config with its example read; Shift+Tab back up the lines", "measure": {}, "items": [{"n": 2, "head": "In sight", "text": "The stage with focus sits below the file’s head, which sticks to the top of the list.", "x": 74.2, "y": 35.28, "box": [72.11, 33.8, 13.51, 2.94]}]}, {"id": "phone-tabs", "img": "compare/ui-focus-phone-tabs.png", "group": "target", "tab": "Phone tabs", "title": "Shift+Tab along the view tabs on a phone", "w": 390, "h": 844, "zoom": 1, "size": "390 px window, Changes; Shift+Tab back to Matrix", "measure": {}, "items": [{"n": 3, "head": "All in its row", "text": "Matrix, with focus, is in view in the tabs’ row, beside the search button, not under it.", "x": 26.61, "y": 12.79, "box": [19.1, 10.62, 15.02, 4.32]}]}, {"id": "builder-menu", "img": "compare/ui-focus-builder-menu.png", "group": "target", "tab": "Builder menu", "title": "Tab out of a Builder menu", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, the Builder; File open, then Tab on to the Zoom buttons", "measure": {}, "items": [{"n": 4, "head": "Closed, and in sight", "text": "Tab out of the File menu closes it; the Zoom button with focus shows.", "x": 12.18, "y": 12.11, "box": [11.21, 10.72, 1.94, 2.78]}]}, {"id": "builder-drawer", "img": "compare/ui-focus-builder-drawer.png", "group": "target", "tab": "Builder drawer", "title": "Tab to a card under the drawer", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, the Builder with the reference topology, Review’s drawer open; Tab to a card under it", "measure": {}, "items": [{"n": 5, "head": "Panned clear", "text": "The canvas pans the card with focus out from under the drawer, the least it can.", "x": 20.2, "y": 34.09, "box": [18.12, 31.87, 13.16, 24.82]}, {"n": 5, "head": "The drawer", "text": "Topology tools open over the right of the canvas.", "x": 34.44, "y": 17.56, "box": [32.36, 15.33, 41.67, 82.33]}]}, {"id": "builder-column", "img": "compare/ui-focus-builder-column.png", "group": "target", "tab": "Phone column", "title": "Tab to a review marker in the column", "w": 390, "h": 844, "zoom": 1, "size": "390 px window, the Builder with the reference topology in one column; Tab to the marker on Syslog Source 1’s link", "measure": {}, "items": [{"n": 8, "head": "Clear of the cards", "text": "The review marker with focus stands on its link, clear of the cards as they are drawn. The link’s label had no clear place near it, so it is hidden and its text is the link’s title, as in the wide layout.", "x": 14.34, "y": 46.02, "box": [9.73, 43.89, 9.21, 4.25]}]}, {"id": "matrix-back-today", "img": "compare/ui-focus-matrix-back-today.png", "group": "today", "tab": "Matrix today", "title": "Build 242: the same", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Matrix; Shift+Tab back up eight rows", "measure": {}, "items": [{"n": 1, "head": "Out of sight", "text": "The row with focus was put at the window’s top edge, under the toolbar and the column heads."}]}, {"id": "config-heads-today", "img": "compare/ui-focus-config-heads-today.png", "group": "today", "tab": "Config today", "title": "Build 242: the same", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, Config with its example read; the same Shift+Tabs", "measure": {}, "items": [{"n": 2, "head": "Under the head", "text": "The stage with focus sat under the file’s sticky head."}]}, {"id": "phone-tabs-today", "img": "compare/ui-focus-phone-tabs-today.png", "group": "today", "tab": "Phone tabs today", "title": "Build 242: the same", "w": 390, "h": 844, "zoom": 1, "size": "390 px window, Changes; the same Shift+Tabs", "measure": {}, "items": [{"n": 3, "head": "6 px in view", "text": "Matrix had focus, with 6 px of it in the row and the rest under the search button."}]}, {"id": "builder-menu-today", "img": "compare/ui-focus-builder-menu-today.png", "group": "today", "tab": "Builder menu today", "title": "Build 242: the same", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, the Builder; the same Tabs", "measure": {}, "items": [{"n": 4, "head": "Still open", "text": "The File menu stayed open, and the Zoom button with focus was under it."}]}, {"id": "builder-drawer-today", "img": "compare/ui-focus-builder-drawer-today.png", "group": "today", "tab": "Builder drawer today", "title": "Build 242: the same", "w": 1440, "h": 900, "zoom": 1, "size": "1440 px window, the reference topology, Review’s drawer open; the same Tabs", "measure": {}, "items": [{"n": 5, "head": "Under the drawer", "text": "The card with focus was under the drawer, out of sight."}]}, {"id": "builder-column-today", "img": "compare/ui-focus-builder-column-today.png", "group": "today", "tab": "Phone column today", "title": "Build 242: the same", "w": 390, "h": 844, "zoom": 1, "size": "390 px window, the reference topology in one column; the same Tabs", "measure": {}, "items": [{"n": 8, "head": "Under a card", "text": "The label and the marker with focus lay under Syslog Source 1’s card, out of sight."}]}];
+const tabs=document.getElementById('tabs'),stage=document.getElementById('stage'),shot=document.getElementById('shot'),img=document.getElementById('img'),hl=document.getElementById('hl'),list=document.getElementById('list');
+let current=null;
+SCENES.forEach((s,i)=>{if(i&&s.group!==SCENES[i-1].group){const sep=document.createElement('span');sep.className='sep';sep.setAttribute('aria-hidden','true');tabs.append(sep)}const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.id='tab-'+s.id;b.dataset.id=s.id;b.dataset.group=s.group;b.textContent=s.tab;b.onclick=()=>show(s.id);b.onkeydown=e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;e.preventDefault();const all=[...tabs.querySelectorAll('button')],n=all[(all.indexOf(b)+(e.key==='ArrowRight'?1:all.length-1))%all.length];n.focus();show(n.dataset.id)};tabs.append(b)});
+function mark(n,on){const s=current;if(!s)return;const it=s.items.find(x=>x.n===n);list.querySelectorAll('li').forEach(li=>li.classList.toggle('on',on&&Number(li.dataset.n)===n));if(on&&it){hl.style.display='block';hl.style.left=it.box[0]+'%';hl.style.top=it.box[1]+'%';hl.style.width=it.box[2]+'%';hl.style.height=it.box[3]+'%'}else hl.style.display='none'}
+function show(id){const s=SCENES.find(x=>x.id===id)||SCENES[0];current=s;
+ tabs.querySelectorAll('button').forEach(b=>{const on=b.dataset.id===s.id;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});
+ stage.classList.toggle('today',s.group==='today');stage.setAttribute('role','tabpanel');stage.setAttribute('aria-labelledby','tab-'+s.id);
+ img.src=s.img;shot.style.maxWidth=s.w*s.zoom+'px';img.alt=s.title;document.getElementById('cap').innerHTML='<b>'+s.title+'</b>';document.getElementById('size').textContent=s.size;
+ document.getElementById('kind').textContent=s.group==='today'?'BUILD 242 TODAY':'TARGET';document.getElementById('title').textContent=s.title;
+ shot.querySelectorAll('.marker').forEach(m=>m.remove());hl.style.display='none';
+ s.items.filter(it=>it.x!=null).forEach(it=>{const m=document.createElement('button');m.type='button';m.className='marker';m.textContent=it.n;m.style.left=it.x+'%';m.style.top=it.y+'%';m.setAttribute('aria-label',it.n+'. '+it.head);m.onmouseenter=m.onfocus=()=>mark(it.n,true);m.onmouseleave=m.onblur=()=>mark(it.n,false);shot.append(m)});
+ list.innerHTML=s.items.map(it=>'<li data-n="'+it.n+'" tabindex="0"><span class="n">'+it.n+'</span><span><b>'+it.head+'</b><span>'+it.text+'</span></span></li>').join('');
+ list.querySelectorAll('li').forEach(li=>{const n=Number(li.dataset.n);li.onmouseenter=li.onfocus=()=>mark(n,true);li.onmouseleave=li.onblur=()=>mark(n,false)});
+ try{history.replaceState(null,'','#'+s.id)}catch(e){}}
+show((location.hash||'').slice(1));
+</script>
+</body>
+</html>
